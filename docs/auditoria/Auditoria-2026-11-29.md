@@ -104,3 +104,22 @@ Severidade: **A** = tratar antes de publicar/entregar; **M** = importante; **B**
 ## 7. Git
 
 Auditoria sem alteração de código. Este documento e a entrada no `docs/INDICE.md` são as únicas mudanças; commit, push e PR são do usuário.
+
+## 8. Correções posteriores (29/11/2026)
+
+O relatório acima descreve o estado de `73e461e` e não foi reescrito. As ações 2, 3 e 4 da seção 5 foram feitas na branch `fix/auditoria-correcoes` (três branches de tarefa mescladas); a ação 1 (A-01) e as ações humanas seguem abertas.
+
+| Achado | Situação | Onde |
+| --- | --- | --- |
+| M-01 | **Corrigido no código.** O prazo do `fetch` vem do servidor (`GEMINI_TIMEOUT_SEGUNDOS` × `GEMINI_MAX_TENTATIVAS`: consulta ≈ 2 chamadas + folga; índice = orçamento de 120 s + 1 lote + folga), com mensagem própria ao estourar. "Atualizar índice" toma uma trava consultiva de sessão do PostgreSQL; a segunda tentativa recebe `indice_ocupado` sem chamar o Gemini | `consulta/servico.py`, `consulta/indexacao.py`, `consulta/static/consulta/consulta.js` |
+| M-07 | **Corrigido.** `_retirar_chave` tira a chave de `cleaned_data` também com formulário inválido | `consulta/views.py` |
+| B-01 | **Corrigido.** Listas numeradas separadas por linha em branco mantêm a numeração; `<ol start>`, linhas recuadas e `***` | `consulta/templatetags/resposta.py` |
+| M-02, M-03, M-04, B-09, B-10 | **Corrigidos** na documentação (validade da análise, risco de threads, Guia de Operação, referências, comentário de `config/settings.py`) | `README.md`, `docs/**`, `config/settings.py` |
+
+Limites que ficam:
+
+- A trava depende de conexão de sessão (Session Pooler do Supabase). Num Transaction Pooler ela não seria confiável; isso está em `docs/documentacao/10-configuracao-e-operacao.md`. Não foi testada contra o Supabase, só contra o PostgreSQL local de teste, com uma segunda conexão.
+- O prazo do navegador é uma estimativa (espera entre tentativas de 5 s); com os padrões, ≈ 410 s na consulta e ≈ 340 s na atualização do índice. Não foi conferido em navegador real com o Gemini.
+- **Não corrigidos:** A-01 (roteiro de migrations de produção; o Guia de Operação passou a dizer "migrations antes do deploy da `main`" e que o roteiro ainda precisa ser definido), M-05, M-06, B-02 a B-08 e os informativos.
+
+Verificação depois das correções: `manage.py check` e `makemigrations --check` limpos, `git diff --check` limpo e **1.503 testes OK** (eram 1.486; 17 novos: trava, prazos, `indice_ocupado` no serviço e na tela, chave com formulário inválido e formatador).

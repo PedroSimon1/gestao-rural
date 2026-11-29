@@ -218,4 +218,4 @@ Referência `73e461e`. Auditoria completa somente leitura, com a N3.
 | --- | --- |
 | [Auditoria 29/11/2026](auditoria/Auditoria-2026-11-29.md) | Verificações executadas (1.486 testes OK, `ruff`, `pip-audit`, migrations), pontos fortes, achados A-01 a I por severidade e ações recomendadas |
 
-Achado que exige ação antes de publicar a N3: **não há roteiro de migrations de produção, e as migrations precisam entrar antes do deploy da `main`** (A-01). Nenhuma alteração de código ou dependência foi feita pela auditoria. `.env` e `README.txt` não foram lidos.
+Achado que exige ação antes de publicar a N3: **não há roteiro de migrations de produção, e as migrations precisam entrar antes do deploy da `main`** (A-01). A auditoria não alterou código; as correções M-01, M-07, B-01 e as de documentação foram feitas depois (seção 8 do relatório, 1.503 testes OK); A-01 segue aberto. `.env` e `README.txt` não foram lidos.
