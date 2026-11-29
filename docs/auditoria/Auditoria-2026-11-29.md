@@ -123,3 +123,11 @@ Limites que ficam:
 - **Não corrigidos:** A-01 (roteiro de migrations de produção; o Guia de Operação passou a dizer "migrations antes do deploy da `main`" e que o roteiro ainda precisa ser definido), M-05, M-06, B-02 a B-08 e os informativos.
 
 Verificação depois das correções: `manage.py check` e `makemigrations --check` limpos, `git diff --check` limpo e **1.503 testes OK** (eram 1.486; 17 novos: trava, prazos, `indice_ocupado` no serviço e na tela, chave com formulário inválido e formatador).
+
+## 9. A-01: roteiro de migrations de produção (29/11/2026)
+
+Criado `migrar_producao.sh` (raiz, versionado). Ele roda **antes** do deploy da `main` e aplica só as cinco migrations aditivas da N3 (`financeiro` 0006 a 0008, `consulta` 0001 e 0002): recusa o destino igual ao `.env`, aborta com pendência fora da lista aprovada ou migration local não versionada, mostra o plano, exige `PRODUCAO` e confere ao final `migrate --check` e o RLS das tabelas novas. Detalhes em `docs/documentacao/10-configuracao-e-operacao.md`, seção 4.
+
+Verificação: executado contra um banco PostgreSQL local descartável, no estado `financeiro` 0005: cancelar (nada alterado), aplicar (5 migrations, RLS ligado), repetir (sem pendências), pendência fora da lista (`financeiro.0005` desfeita: abortou), migration local não versionada (abortou) e destino igual ao `.env` (abortou). O banco descartável foi removido. **Não foi executado contra a homologação nem a produção**; a execução em produção, o backup/recuperação e a decisão de publicar continuam humanos.
+
+A-01 passa de aberto a **resolvido no repositório, pendente de execução em produção**.

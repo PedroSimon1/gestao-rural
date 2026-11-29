@@ -173,7 +173,10 @@ agentes não as executam neste trabalho.
 `build.sh` instala dependências/coleta estáticos; `start.sh` inicia Gunicorn.
 **Nenhum deles aplica migrations.** O responsável confere plano e destino,
 valida localmente, aplica coordenadamente em QA e depois em PROD autorizado,
-com recuperação preparada. O estado remoto não foi verificado nesta auditoria.
+com recuperação preparada. Em PROD, as migrations da N3 entram **antes** do
+deploy da `main`, com `./migrar_producao.sh` (ver
+[migrations](docs/documentacao/10-configuracao-e-operacao.md#4-migrations)).
+O estado remoto não foi verificado nesta auditoria.
 
 O rodapé lê o SHA completo de `RENDER_GIT_COMMIT`; conferir a correspondência
 com a versão realmente publicada. `check --deploy` local com DEBUG=False apontou
