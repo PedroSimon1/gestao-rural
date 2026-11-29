@@ -36,9 +36,11 @@ precisa ser registrada como decisão, não introduzida por esta auditoria.
    `consulta` 0001–0002.
 5. Homologar fluxos e registrar versão, ambiente, resultado e pendências.
 6. Preparar recuperação e aplicar as migrations aditivas da N3 em PROD **antes
-   do deploy da `main`**, conforme autorização humana: o código novo depende de
-   `itens_notas_fiscais` e `embeddings_movimentos`. O roteiro de migrations de
-   produção ainda precisa ser definido; este guia não fornece script para isso.
+   do deploy da `main`**, com `./migrar_producao.sh` (raiz; ver
+   [10](../documentacao/10-configuracao-e-operacao.md#4-migrations)), conforme
+   autorização humana: o código novo depende de `itens_notas_fiscais` e
+   `embeddings_movimentos`. O script recusa o destino da homologação, aceita só
+   as migrations aprovadas da N3 e pede `PRODUCAO`.
 7. Conferir URL, login, HTTPS, banco do ambiente, estáticos e SHA do rodapé.
 
 `build.sh` instala dependências e coleta estáticos; `start.sh` executa Gunicorn.

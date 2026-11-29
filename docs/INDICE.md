@@ -206,7 +206,8 @@ Documentação da N3, escrita a partir do código integrado:
 | [documentacao/02](documentacao/02-arquitetura.md), [06](documentacao/06-modelo-de-dados.md), [07](documentacao/07-agents-e-contratos.md) | App `consulta`, tabelas `itens_notas_fiscais` e `embeddings_movimentos`, `GeminiClient.gerar_embeddings` e `AgenteRag` |
 | [documentacao/08](documentacao/08-interface-e-rotas.md) | Tela Consultar: pergunta, forma de busca, chave, contador, histórico em abas, índice semântico, fragmentos HTML |
 | [documentacao/09](documentacao/09-seguranca-e-privacidade.md), [10](documentacao/10-configuracao-e-operacao.md), [11](documentacao/11-testes.md), [12](documentacao/12-pendencias-e-riscos.md) | Segurança da chave e do contexto, variáveis `GEMINI_MODELO_EMBEDDING`, `GEMINI_DIMENSAO_EMBEDDING`, `RAG_TOP_K` e `RAG_LOTE_INDEXACAO`, migrations, testes e riscos |
-| `carregar_demonstracao_producao.sh` (raiz) | Carga manual das 200 notas fictícias em produção; o roteiro de migrations de produção para a N3 ainda precisa ser definido |
+| `migrar_producao.sh` (raiz) | Roteiro manual das migrations da N3 em produção (`financeiro` 0006–0008, `consulta` 0001–0002): aborta com destino da homologação ou pendência fora da lista aprovada; deve rodar antes do deploy da `main` |
+| `carregar_demonstracao_producao.sh` (raiz) | Carga manual das 200 notas fictícias em produção, depois das migrations |
 
 **Remoção.** Em 29/11/2026 o `ContextoProjeto.md` (registro histórico por tarefa) e o `ContextoFluxoGit.md` (fluxo Git) saíram da árvore (commit `cba8512`). O conteúdo continua no histórico do Git (`git show cba8512^:ContextoProjeto.md`). Os documentos datados que os citam (auditorias, planos de organização, contrato GR-51, ADRs, protótipos) preservam a referência como histórica: não os use como estado atual. O fluxo de Git segue o descrito no README: branch de tarefa → PR para `develop` → homologação → `main`.
 
@@ -218,4 +219,4 @@ Referência `73e461e`. Auditoria completa somente leitura, com a N3.
 | --- | --- |
 | [Auditoria 29/11/2026](auditoria/Auditoria-2026-11-29.md) | Verificações executadas (1.486 testes OK, `ruff`, `pip-audit`, migrations), pontos fortes, achados A-01 a I por severidade e ações recomendadas |
 
-Achado que exige ação antes de publicar a N3: **não há roteiro de migrations de produção, e as migrations precisam entrar antes do deploy da `main`** (A-01). A auditoria não alterou código; as correções M-01, M-07, B-01 e as de documentação foram feitas depois (seção 8 do relatório, 1.503 testes OK); A-01 segue aberto. `.env` e `README.txt` não foram lidos.
+Achado que exigia ação antes de publicar a N3: **não havia roteiro de migrations de produção, e as migrations precisam entrar antes do deploy da `main`** (A-01). O roteiro `migrar_producao.sh` foi criado depois (seção 9 do relatório); falta o responsável executá-lo em produção. A auditoria não alterou código; as correções M-01, M-07, B-01 e as de documentação vieram em seguida (seção 8, 1.503 testes OK). `.env` e `README.txt` não foram lidos.

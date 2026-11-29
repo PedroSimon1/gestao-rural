@@ -103,6 +103,7 @@ flowchart LR
 ├── config/                 settings, urls, privacidade, banco_de_teste
 ├── docs/                   documentação (esta pasta em docs/documentacao/)
 ├── build.sh  start.sh      publicação (Render)
+├── migrar_producao.sh                  migrations da N3 em produção, manual
 ├── carregar_demonstracao_producao.sh   carga manual, sem aplicar migrations
 ├── requirements.txt  .python-version  .env.example
 └── README.md

@@ -107,9 +107,19 @@ O script não configura embeddings; a indexação continua sendo uma ação sepa
 Migrations versionadas: `cadastros` 0001–0003, `documentos` 0001–0002, `financeiro` 0001–0008 e `consulta` 0001–0002. Para o RAG, `financeiro/0007` cria os itens e `0008` habilita RLS; `consulta/0001` cria os embeddings e `0002` habilita RLS. Sua aplicação é **manual em cada ambiente (PT-06)**, seguindo o processo abaixo; não se presume aplicação em QA/PROD.
 
 **Ordem obrigatória da N3:** aplicar as migrations aditivas antes do deploy da
-`main`: o código novo depende de `itens_notas_fiscais` e
-`embeddings_movimentos`. O roteiro de migrations de produção ainda precisa ser
-definido; o script de carga não o substitui.
+`main`: o código novo depende de `itens_notas_fiscais` e `embeddings_movimentos`;
+sem elas, o detalhe da conta e a confirmação de toda nota falham.
+
+**Roteiro de produção: `./migrar_producao.sh`** (raiz, manual, nunca no `build.sh`/`start.sh`).
+Rode antes do deploy, no commit que será publicado, com o ambiente Python ativo:
+
+1. Mostra o commit local e **aborta** se houver alteração local em arquivos de migrations.
+2. Pede as credenciais do banco de produção sem gravá-las em disco (a senha não aparece) e **recusa** destino igual ao do `.env` (homologação).
+3. Lista as migrations pendentes e **aborta** se alguma não estiver na lista aprovada do script: `financeiro` 0006 a 0008 e `consulta` 0001 e 0002, todas aditivas (colunas `NULL`, tabelas novas e RLS). Banco mais atrasado que a N3, ou migration nova, exige revisão do responsável.
+4. Mostra o plano e exige digitar `PRODUCAO`; só então roda `migrate`.
+5. Confere `migrate --check` e se `itens_notas_fiscais` e `embeddings_movimentos` existem com RLS ligado. Rodar de novo é seguro: sem pendências, só repete a conferência.
+
+Sequência da N3 em produção: backup/recuperação preparados → `./migrar_producao.sh` → deploy da `main` → (se for o caso) `./carregar_demonstracao_producao.sh` → "Atualizar índice" na tela Consultar. O script foi exercitado só contra um PostgreSQL local descartável (aplicar, repetir, cancelar, pendência fora da lista, migration local não versionada e destino igual ao `.env`); **não foi executado em produção**, e a recuperação do banco é responsabilidade humana. Para uma migration futura, inclua-a na lista aprovada em uma tarefa revisada.
 
 Processo (DQ-04, PT-06):
 

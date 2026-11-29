@@ -61,7 +61,7 @@ Nenhuma destas foi verificada pelas auditorias:
 - Teste em navegador; teste com **Gemini real** e PDFs reais.
 - Canal restrito do `Readme.txt` e envio ao Classroom.
 - Configuração de proteção das branches `main` e `develop` no GitHub.
-- **N3:** roteiro de migrations de produção (`financeiro` 0007 e 0008, `consulta` 0001 e 0002), carga das 200 notas fictícias em produção (`carregar_demonstracao_producao.sh`), "Atualizar índice" no ambiente da apresentação e teste do RAG com **chave Gemini real** (qualidade das respostas, nomes de modelo e cota, sobretudo em plano gratuito). A tela foi exercitada só com o Gemini simulado.
+- **N3:** carga das 200 notas fictícias em produção (`carregar_demonstracao_producao.sh`), "Atualizar índice" no ambiente da apresentação e teste do RAG com **chave Gemini real** (qualidade das respostas, nomes de modelo e cota, sobretudo em plano gratuito). A tela foi exercitada só com o Gemini simulado. O roteiro de migrations de produção existe (`migrar_producao.sh`), mas ainda precisa ser executado pelo responsável, antes do deploy da `main`.
 
 > **Implementado, integrado, validado localmente, homologado e publicado continuam sendo estados distintos.**
 
