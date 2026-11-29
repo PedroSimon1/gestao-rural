@@ -1,4 +1,5 @@
 {% extends "documentos/base.html" %}
+{% load resposta %}
 
 {% block titulo %}Consultar — Gestão Rural{% endblock %}
 
@@ -10,10 +11,12 @@
     {% if form.non_field_errors %}{{ form.non_field_errors }}{% endif %}
 
     <section class="cartao cartao--destaque compositor" aria-label="Fazer uma pergunta">
-      <label class="rotulo-mini" for="{{ form.pergunta.id_for_label }}">Pergunta<span class="req" aria-hidden="true"> *</span></label>
-      {{ form.pergunta }}
-      <p class="dica" id="{{ form.pergunta.auto_id }}_helptext">{{ form.pergunta.help_text }}</p>
-      {{ form.pergunta.errors }}
+      <div class="compositor__campo">
+        <label class="rotulo-mini" for="{{ form.pergunta.id_for_label }}">Pergunta<span class="req" aria-hidden="true"> *</span></label>
+        {{ form.pergunta }}
+        <p class="dica" id="{{ form.pergunta.auto_id }}_helptext">{{ form.pergunta.help_text }}</p>
+        {{ form.pergunta.errors }}
+      </div>
 
       <div class="compositor__barra">
         <div class="compositor__grupo">
@@ -33,10 +36,12 @@
         <button type="submit" class="botao compositor__enviar">Consultar</button>
       </div>
 
-      {% for radio in form.modo %}
-        <p class="modo-dica" id="{{ radio.id_for_label }}_descricao" data-modo="{{ radio.data.value }}">{{ radio.data.descricao }}{% if radio.data.value == "semantico" %} Atualize o índice no fim da página.{% endif %}</p>
-      {% endfor %}
-      <p class="dica" id="{{ form.gemini_api_key.auto_id }}_helptext">{{ form.gemini_api_key.help_text }}</p>
+      <div class="compositor__notas">
+        {% for radio in form.modo %}
+          <p class="modo-dica" id="{{ radio.id_for_label }}_descricao" data-modo="{{ radio.data.value }}"><strong>{{ radio.choice_label }}:</strong> {{ radio.data.descricao }}{% if radio.data.value == "semantico" %} Atualize o índice no fim da página.{% endif %}</p>
+        {% endfor %}
+        <p class="dica" id="{{ form.gemini_api_key.auto_id }}_helptext"><strong>Chave:</strong> {{ form.gemini_api_key.help_text }}</p>
+      </div>
       {{ form.modo.errors }}
       {{ form.gemini_api_key.errors }}
 
@@ -55,27 +60,31 @@
     <section class="cartao" aria-labelledby="titulo-resposta">
       <div class="resposta-topo">
         <h2 id="titulo-resposta">Resposta do Gemini</h2>
-        <span class="etiqueta">{{ modo_rotulo }}</span>
-        <span class="etiqueta">{{ resposta.fontes|length }} conta{{ resposta.fontes|length|pluralize }} consultada{{ resposta.fontes|length|pluralize }}</span>
+        <div class="resposta-meta">
+          <span class="etiqueta">{{ modo_rotulo }}</span>
+          <span class="etiqueta">{{ resposta.fontes|length }} conta{{ resposta.fontes|length|pluralize }} consultada{{ resposta.fontes|length|pluralize }}</span>
+        </div>
       </div>
       {% if resposta.aviso %}
         {% include "documentos/_aviso.html" with tipo="atencao" texto=resposta.aviso %}
       {% endif %}
       <div class="resposta-conteudo">
-        <div class="resposta-texto">{{ resposta.resposta|linebreaks }}</div>
+        <div class="resposta-texto">{% resposta_formatada resposta.resposta resposta.fontes %}</div>
       </div>
+      <p class="dica resposta-nota">Escrita pelo Gemini apenas com as contas abaixo. Os números com # levam à conta.</p>
 
       <details class="fontes-detalhe" open>
-        <summary>Fontes consultadas ({{ resposta.fontes|length }})</summary>
+        <summary>Fontes consultadas <span class="contador">{{ resposta.fontes|length }}</span></summary>
         {% if resposta.fontes %}
-          <p class="dica">Contas que o sistema entregou ao Gemini; a resposta usa só elas. Clique para conferir os dados.</p>
+          <p class="dica">Contas que o sistema entregou ao Gemini. Clique para conferir os dados.</p>
           <ol class="fontes">
             {% for fonte in resposta.fontes %}
               <li>
                 <div class="fonte__corpo">
-                  <p><a href="{% url 'conta_detalhe' fonte.movimento_id %}">{{ fonte.rotulo }}</a></p>
-                  {% if resposta.modo != "semantico" %}<small>{{ fonte.motivo }}</small>{% endif %}
+                  <p class="fonte__titulo"><a href="{% url 'conta_detalhe' fonte.movimento_id %}">{{ fonte.titulo }}</a></p>
+                  <p class="fonte__detalhe">{{ fonte.contraparte }}{% if resposta.modo != "semantico" %} · {{ fonte.motivo }}{% endif %}</p>
                 </div>
+                <div class="fonte__valor">{{ fonte.valor }}</div>
                 <div class="fonte__nota">
                   {% if resposta.modo == "semantico" %}
                     <meter min="0" max="1" value="{{ fonte.pontuacao|stringformat:'.2f' }}" aria-hidden="true"></meter>

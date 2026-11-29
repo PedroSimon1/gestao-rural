@@ -80,7 +80,8 @@ class TelaConsultaTests(DadosConsulta, TestCase):
         self.assertNotContains(resposta, "<b>R$ 1.250,40</b>")
         self.assertContains(resposta, "Fontes consultadas")
         self.assertContains(resposta, f'<a href="{reverse("conta_detalhe", args=[racao.pk])}">')
-        self.assertContains(resposta, f"Conta a pagar #{racao.pk} — Fornecedor Teste — R$ 1.250,40")
+        for trecho in (f"Conta a pagar #{racao.pk}</a>", "Fornecedor Teste", "R$ 1.250,40"):
+            self.assertContains(resposta, trecho)
         self.assertContains(resposta, "sal (itens)")
         self.assertContains(resposta, "pontuação 4")
         self.assertContains(resposta, "Busca simples")
@@ -99,7 +100,7 @@ class TelaConsultaTests(DadosConsulta, TestCase):
         self.assertIn("Pontuação é quantos termos da pergunta", html)
         inicio = html.index('aria-labelledby="titulo-resposta"')
         bloco = html[inicio:html.index("</section>", inicio)]
-        self.assertIn("Fontes consultadas (1)", bloco)
+        self.assertIn('Fontes consultadas <span class="contador">1</span>', bloco)
         self.assertLess(html.index("Fazer uma pergunta"), inicio)
         self.assertLess(inicio, html.index("Índice semântico"))
 

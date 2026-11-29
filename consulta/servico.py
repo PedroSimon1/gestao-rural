@@ -68,7 +68,9 @@ class ConsultaError(Exception):
 @dataclass(frozen=True)
 class FonteExibida:
     movimento_id: int
-    rotulo: str
+    titulo: str
+    contraparte: str
+    valor: str
     pontuacao: float | None
     motivo: str
 
@@ -187,9 +189,9 @@ def _lote_de_indexacao():
     return lote
 
 
-def _rotulo(movimento):
+def _descricao_da_fonte(movimento):
     tipo = "Conta a pagar" if movimento.tipo == TipoMovimento.APAGAR else "Conta a receber"
-    return f"{tipo} #{movimento.pk} — {movimento.contraparte.razao_social} — {moeda(movimento.valor_total)}"
+    return f"{tipo} #{movimento.pk}", movimento.contraparte.razao_social, moeda(movimento.valor_total)
 
 
 @sensitive_variables("api_key")
@@ -229,10 +231,10 @@ def consultar(pergunta: str, modo: str, api_key: str) -> RespostaConsulta:
     except GeminiError as exc:
         raise _erro_do_gemini(exc) from None
 
-    rotulos = {movimento.pk: _rotulo(movimento) for movimento in movimentos}
+    descricoes = {movimento.pk: _descricao_da_fonte(movimento) for movimento in movimentos}
     exibidas = tuple(
-        FonteExibida(fonte.movimento_id, rotulos[fonte.movimento_id], fonte.pontuacao, fonte.motivo)
-        for fonte in fontes if fonte.movimento_id in rotulos
+        FonteExibida(fonte.movimento_id, *descricoes[fonte.movimento_id], fonte.pontuacao, fonte.motivo)
+        for fonte in fontes if fonte.movimento_id in descricoes
     )
     return RespostaConsulta(
         modo=modo, pergunta=pergunta, resposta=texto, fontes=exibidas,

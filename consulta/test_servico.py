@@ -50,7 +50,7 @@ class ServicoConsultaTests(DadosConsulta, TestCase):
         self.assertEqual((resposta.modo, resposta.pergunta, resposta.resposta),
                          (MODO_SIMPLES, PERGUNTA, "Gastou R$ 1.250,40 (#1)."))
         self.assertEqual(resposta.fontes, (FonteExibida(
-            racao.pk, f"Conta a pagar #{racao.pk} — Fornecedor Teste — R$ 1.250,40", 4.0,
+            racao.pk, f"Conta a pagar #{racao.pk}", "Fornecedor Teste", "R$ 1.250,40", 4.0,
             resposta.fontes[0].motivo,
         ),))
         self.assertIn("sal (itens)", resposta.fontes[0].motivo)
@@ -62,9 +62,13 @@ class ServicoConsultaTests(DadosConsulta, TestCase):
         movimento = self.criar_nota(descricao="Sal mineral")
         recebimento, _ = registrar_movimento(self.areceber())
         resposta = self.consultar(ClienteFalso(), "cliente venda")
-        rotulos = {fonte.movimento_id: fonte.rotulo for fonte in resposta.fontes}
-        self.assertEqual(rotulos[recebimento.pk], f"Conta a receber #{recebimento.pk} — Cliente Teste — R$ 900,00")
-        self.assertNotIn(movimento.pk, rotulos)
+        fontes = {fonte.movimento_id: fonte for fonte in resposta.fontes}
+        fonte = fontes[recebimento.pk]
+        self.assertEqual(
+            (fonte.titulo, fonte.contraparte, fonte.valor),
+            (f"Conta a receber #{recebimento.pk}", "Cliente Teste", "R$ 900,00"),
+        )
+        self.assertNotIn(movimento.pk, fontes)
 
     def test_prompt_recebe_so_o_contexto_recuperado_sem_documentos_nem_chave(self):
         racao = self.criar_nota(descricao="Sal mineral")
