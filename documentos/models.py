@@ -40,7 +40,7 @@ class AnalisePendente(models.Model):
     )
     # Versão do formato de `dados` (documentos/analises.py, VERSAO_DADOS).
     versao_dados = models.PositiveSmallIntegerField()
-    # JSON final do processamento (ContextoProjeto 17.3); NULL fora de PENDENTE.
+    # JSON final do processamento (docs/documentacao/07); NULL fora de PENDENTE.
     dados = models.JSONField(null=True, blank=True)
     # Correções da conferência (documentos/correcoes.py); NULL sem correção e
     # sempre NULL fora de PENDENTE.

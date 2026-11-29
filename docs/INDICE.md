@@ -1,6 +1,6 @@
 # Índice Documental — Gestão Rural
 
-> Estado atual: auditoria de 24/11/2026 em `5f19ce0` (seção 12), que sucede a GR-16 de 27/10/2026 (seção 11). Entradas antigas abaixo preservam a organização histórica. Use os documentos atuais das seções 11 e 12 para operação e evidências.
+> Estado atual (29/11/2026): N2 Etapa 2 integrada e **N3 (consulta com RAG)** implementada; veja a seção 15. A auditoria de 24/11/2026 (seção 12) e a GR-16 de 27/10/2026 (seção 11) seguem como evidências datadas. `ContextoProjeto.md` e `ContextoFluxoGit.md` **foram removidos da árvore** (seção 15): onde aparecem abaixo, são referências históricas. A fonte de verdade é o código, os testes e [`documentacao/`](documentacao/README.md).
 
 ## 1. Identificação
 
@@ -9,8 +9,8 @@
 | Projeto                 | Gestão Rural (Projeto Administrativo-Financeiro) — ESW424, UniRV                        |
 | Finalidade deste índice | dizer **quais documentos existem, para que servem, onde estão e qual a autoridade de cada um** |
 | Data da organização     | 24/10/2026                                                                             |
-| Estado da documentação  | Fases 1 e 2 integradas à `develop`; auditorias GR-16 (27/10/2026) e de 24/11/2026 em `docs/organizacao/` e `docs/auditoria/`. Defasagens remanescentes listadas em [`auditoria/Auditoria-2026-11-24.md`](auditoria/Auditoria-2026-11-24.md), item B-01 |
-| Mantido junto com       | [`../ContextoProjeto.md`](../ContextoProjeto.md) e [`organizacao/Plano_Organizacao_Documental_Gestao_Rural_N2_Etapa2.md`](organizacao/Plano_Organizacao_Documental_Gestao_Rural_N2_Etapa2.md) |
+| Estado da documentação  | Fases 1 e 2 integradas à `develop`; N3 (consulta com RAG, itens da nota, embeddings e tela Consultar com histórico) documentada em [`documentacao/`](documentacao/README.md) e no [ADR-003](arquitetura/ADR-003-rag-consulta.md). Auditorias GR-16 (27/10/2026) e de 24/11/2026 em `docs/organizacao/` e `docs/auditoria/` |
+| Mantido junto com       | [`documentacao/README.md`](documentacao/README.md) e [`organizacao/Plano_Organizacao_Documental_Gestao_Rural_N2_Etapa2.md`](organizacao/Plano_Organizacao_Documental_Gestao_Rural_N2_Etapa2.md) (o plano cita o `ContextoProjeto.md`, hoje removido) |
 
 **Como ler os caminhos:**
 
@@ -23,13 +23,13 @@ Estes documentos não estão no Git e não devem ser versionados: os acadêmicos
 
 | Preciso saber…                                     | Consulte                                                                  |
 | -------------------------------------------------- | ------------------------------------------------------------------------- |
-| o estado real do sistema e da Etapa 1              | [`ContextoProjeto.md`](../ContextoProjeto.md)                             |
+| o estado real do sistema                           | [`documentacao/README.md`](documentacao/README.md) (código e testes prevalecem) |
 | o que o professor pediu na Etapa 2                 | [`requisitos/matriz-n2-etapa2.md`](requisitos/matriz-n2-etapa2.md)        |
 | por que Supabase e não Neon                        | [`arquitetura/ADR-001-supabase.md`](arquitetura/ADR-001-supabase.md)      |
 | como a documentação é organizada e mantida         | [`organizacao/Plano_Organizacao_Documental_Gestao_Rural_N2_Etapa2.md`](organizacao/Plano_Organizacao_Documental_Gestao_Rural_N2_Etapa2.md) |
 | como integrar a documentação ao fluxo de trabalho  | [`organizacao/LEIA-ME-integracao.md`](organizacao/LEIA-ME-integracao.md)  |
 | quem faz o quê na Etapa 2, pacotes e tarefas do Jira | [`organizacao/Plano_Responsabilidades_N2_Etapa2.md`](organizacao/Plano_Responsabilidades_N2_Etapa2.md) |
-| como criar branches, commitar e abrir PRs          | [`ContextoFluxoGit.md`](../ContextoFluxoGit.md)                           |
+| como criar branches, commitar e abrir PRs          | fluxo `feature/*` → PR → `develop` → homologação → `main`, resumido no [`README.md`](../README.md); o `ContextoFluxoGit.md` foi removido (seção 15) |
 | como os componentes de Pedro e Gustavo se integram na GR-51 | [`contratos/ContratoIntegracaoGR51.md`](contratos/ContratoIntegracaoGR51.md) |
 | o estado do projeto, riscos e ações recomendadas mais recentes | [`auditoria/Auditoria-2026-11-24.md`](auditoria/Auditoria-2026-11-24.md) |
 | a documentação completa do sistema (visão geral, arquitetura, requisitos, regras, fluxos, dados, Agents, segurança, operação, testes, pendências) | [`documentacao/README.md`](documentacao/README.md) |
@@ -57,7 +57,7 @@ Estes documentos não estão no Git e não devem ser versionados: os acadêmicos
 
 | Documento                                                        | Finalidade                                                             | Localização | Estado |
 | ---------------------------------------------------------------- | ---------------------------------------------------------------------- | ----------- | ------ |
-| [`ContextoProjeto.md`](../ContextoProjeto.md)                    | fonte central de verdade técnica e conceitual; seção 36 = auditoria GR-16 (27/10/2026) | repositório | seção 37 = auditoria de 24/11/2026 e seção 39 = correções dos achados; seções antigas são histórico datado (nota de numeração no topo) |
+| `ContextoProjeto.md`                                              | **removido em 29/11/2026** (commit `cba8512`); era o registro técnico por tarefa. Histórico: `git show cba8512^:ContextoProjeto.md` | Git | histórico; não é fonte atual |
 | [`ADR-001-supabase.md`](arquitetura/ADR-001-supabase.md)          | decisão Supabase PostgreSQL para a Etapa 2                             | repositório | ACEITO; implementado no código (GR-33, PR #22). Cabeçalho e estado atualizados em 26/11/2026; as seções 2, 5, 8, 9 e 13 permanecem como histórico datado |
 | [`ADR-002-privacidade-dados-pessoais.md`](arquitetura/ADR-002-privacidade-dados-pessoais.md) | situação atual dos dados pessoais e decisões em aberto (B-03) | repositório | **RASCUNHO / PROPOSTA** (26/11/2026), sem aprovação da equipe |
 | [`ADR-003-rag-consulta.md`](arquitetura/ADR-003-rag-consulta.md) | consulta ao banco com RAG: armazenamento dos vetores, chave Gemini, itens da nota (N3) | repositório | **PROPOSTA** (27/11/2026), sem aprovação formal da equipe |
@@ -65,13 +65,13 @@ Estes documentos não estão no Git e não devem ser versionados: os acadêmicos
 | [`matriz-n2-etapa2.md`](requisitos/matriz-n2-etapa2.md)           | rastreabilidade dos requisitos da Etapa 2                              | repositório | novo |
 | `tecnologias.pdf`                                                | stack da Etapa 2 com Render + **Neon** (out/2026)                      | `../Documentos/Att-02--27-10--N2 - Avaliação (Parte 2)/` | localizado; **histórico quanto ao Neon** (substituído pelo ADR-001) |
 | `MVPcompleto.pdf`                                                | arquitetura e execução do MVP da Etapa 1                               | `../Documentos/Att-01--21-09-Agent IA/Documentação/` | localizado; histórico (anterior ao PR #15) |
-| Código e testes                                                  | implementação real                                                     | `agents/`, `cadastros/`, `documentos/`, `financeiro/`, `usuarios/`, `config/`, `build.sh`, `start.sh` | referência `5f19ce0` (24/11/2026) |
+| Código e testes                                                  | implementação real                                                     | `agents/`, `cadastros/`, `comum/`, `consulta/`, `documentos/`, `financeiro/`, `usuarios/`, `config/`, `build.sh`, `start.sh` | 1.486 testes OK em 29/11/2026 (antes: referência `5f19ce0`, 24/11/2026) |
 
 ## 6. Processos e gerenciamento
 
 | Documento                         | Finalidade                                                    | Localização                                                     | Estado |
 | --------------------------------- | ------------------------------------------------------------- | --------------------------------------------------------------- | ------ |
-| [`ContextoFluxoGit.md`](../ContextoFluxoGit.md) | fluxo Git oficial: `develop` (integração/homologação) → `main` (produção); nomes, commits, PR, hotfix, proteção, regras para IA | repositório (raiz) | **criado em 24/10/2026 (v1.0)**; não existia antes. O fluxo anterior com `qa` está registrado como HISTÓRICO nele |
+| `ContextoFluxoGit.md` | **removido em 29/11/2026** (commit `cba8512`); definia o fluxo Git oficial. Histórico: `git show cba8512^:ContextoFluxoGit.md` | Git | histórico |
 | [`Plano_Responsabilidades_N2_Etapa2.md`](organizacao/Plano_Responsabilidades_N2_Etapa2.md) | decisões Q-01/Q-02 da equipe, divisão Pedro/Gustavo, pacotes P01–P10, contrato a acordar e tarefas propostas para o Jira | repositório | **criado em 24/10/2026**; aprovado para planejamento, em revisão; nada implementado |
 | `ContextoTasksJira.md`            | retrato das tarefas Jira (projeto `GR`)                       | `../Documentos/Att-01--21-09-Agent IA/Contexto/Novo Contexto/`  | localizado; **retrato de 23/09/2026**, anterior à Etapa 2 |
 | Jira (projeto `GR`)               | status atual das tarefas e responsáveis                       | serviço externo                                                 | **não consultado** (sem acesso nesta sessão); tarefas da Etapa 2 **preparadas** no plano de responsabilidades (seção 6), ainda **não cadastradas** |
@@ -92,7 +92,7 @@ São referências do passado. **Não tratar como estado atual.**
 | `Demonstração-Gestao-Rural-n2.mp4`                          | vídeo de demonstração da Etapa 1                                    | `../Documentos/Entregas/`                                    |
 | `tecnologias.pdf` (item Neon)                               | plano Neon substituído pelo ADR-001                                 | ver seção 5                                                  |
 | `analisetemporaria.md`                                      | rascunho de trabalho; removido do Git em `d37caa9`                   | só no histórico Git                                          |
-| Fluxo com a branch `qa`                                     | `feature/*`/`docs/*` → `qa` → `main` (29/09–24/10/2026); `qa` excluída e substituída pela `develop` | [`ContextoFluxoGit.md`](../ContextoFluxoGit.md), seção 2.1 |
+| Fluxo com a branch `qa`                                     | `feature/*`/`docs/*` → `qa` → `main` (29/09–24/10/2026); `qa` excluída e substituída pela `develop` | `ContextoFluxoGit.md` (removido), seção 2.1 |
 | Rascunhos externos `Indice_Documental_Gestao_Rural.md`, `matriz-n2-etapa2.md`, `Plano_Organizacao_Documental_Gestao_Rural_N2_Etapa2.md` (24/10/2026) | versões preliminares produzidas fora do repositório; **substituídas** pelos documentos de `docs/` | `../` (pasta-pai do repositório) |
 
 ## 8. Documentos restritos
@@ -116,7 +116,7 @@ Classes de documentos que **nunca** podem ser publicadas no repositório (que é
 | `03 - Aula - Pratica de Engenharia (Agents).pptx`   | Agents e Etapa 1                   | `../Documentos/Att-01--21-09-Agent IA/Material/`       | Oficial     | máxima para a Etapa 1            | localizado         | original preservado                        |
 | `Documento de Requisitos Cliente (1).docx`          | requisitos do cliente              | `../Documentos/Material-Suporte/Material Suporte/`     | Oficial (cliente) | máxima para o negócio      | localizado         | original preservado                        |
 | `Documento-SistemaFinanceiro-V0.91.docx` + PDF      | especificação da equipe            | `../Documentos/Documentação/V0.91/`                    | Histórica / Planejamento | complementar        | localizado         | não atualizada desde 31/08/2026            |
-| `ContextoProjeto.md`                                | estado técnico consolidado         | [repositório](../ContextoProjeto.md)                   | Técnica atual | máxima para o estado implementado | localizado       | atualizado em 24/10/2026, sem commit       |
+| `ContextoProjeto.md`                                | estado técnico consolidado         | removido em 29/11/2026                                 | Histórica   | nenhuma sobre o estado atual     | só no Git          | ver seção 15                               |
 | `docs/arquitetura/ADR-001-supabase.md`              | decisão de banco                   | [repositório](arquitetura/ADR-001-supabase.md)         | Planejamento | decisão mais recente da equipe   | localizado         | criado em 24/10/2026                       |
 | `docs/requisitos/matriz-n2-etapa2.md`               | rastreabilidade da Etapa 2         | [repositório](requisitos/matriz-n2-etapa2.md)          | Técnica atual | derivada das fontes oficiais     | localizado         | criado em 24/10/2026                       |
 | `docs/INDICE.md`                                    | índice                             | este arquivo                                           | Processo    | organizacional                   | localizado         | criado em 24/10/2026                       |
@@ -127,7 +127,7 @@ Classes de documentos que **nunca** podem ser publicadas no repositório (que é
 | `Mini_Documentacao_Tecnologias_Gestao_Rural.pdf`    | stack inicial                      | `../Documentos/Att-01--21-09-Agent IA/Contexto/`       | Histórica   | nenhuma sobre o estado atual     | localizado         | superada                                   |
 | `ContextoTasksJira.md`                              | tarefas Jira                       | `../Documentos/Att-01--21-09-Agent IA/Contexto/Novo Contexto/` | Processo / Histórica | o Jira atual prevalece | localizado | retrato de 23/09/2026                      |
 | Jira `GR`                                           | status e responsáveis              | externo                                                | Processo    | máxima para status de tarefas    | **não consultado** | tarefas propostas no plano de responsabilidades; cadastro após a revisão |
-| `ContextoFluxoGit.md`                               | regras de Git                      | [repositório](../ContextoFluxoGit.md)                  | Processo    | máxima para o fluxo Git          | localizado         | criado em 24/10/2026 (v1.0)                |
+| `ContextoFluxoGit.md`                               | regras de Git                      | removido em 29/11/2026                                 | Histórica   | nenhuma sobre o estado atual     | só no Git          | ver seção 15                               |
 | `MVPcompleto.pdf`, `FluxoAtividadeAula.pdf`         | MVP e roteiro da Etapa 1           | `../Documentos/Att-01--21-09-Agent IA/Documentação/`   | Histórica   | complementar                     | localizado         | anterior ao PR #15                         |
 | `.env`, `README.txt`                                | segredos e entrega                 | raiz do repositório (ignorados pelo Git)               | Restrita    | —                                | existem localmente; conteúdo não lido | nunca publicar |
 
@@ -142,7 +142,7 @@ Classes de documentos que **nunca** podem ser publicadas no repositório (que é
 | Documento | Finalidade atual |
 | --- | --- |
 | [README](../README.md) | Instalar/iniciar com PostgreSQL/TLS, testes, fluxos, limites e publicação humana |
-| [Contexto](../ContextoProjeto.md#auditoria-gr16) | Auditoria completa na seção 36; histórico anterior preservado |
+| `ContextoProjeto.md`, seção 36 (removido)         | Auditoria completa na seção 36; ver o resumo em [Auditoria GR-16](organizacao/GR-16-auditoria-aaa80cc.md) |
 | [Matriz](requisitos/matriz-n2-etapa2.md) | 49 requisitos com evidências e pendências atuais |
 | [Auditoria GR-16](organizacao/GR-16-auditoria-aaa80cc.md) | Base, método, testes, divergências do Jira e bloqueios |
 | [Operação](operacao/GuiaOperacaoN2.md) | DEV/TEST/QA/PROD, migrations, validação, limpeza e entrega restrita |
@@ -188,10 +188,24 @@ Descreve o que existe; o planejado e os riscos aparecem marcados. Código e test
 
 ## 14. Correções da auditoria de 24/11/2026 — 26/11/2026
 
-Registradas na seção 39 do [`ContextoProjeto.md`](../ContextoProjeto.md), uma
+Registradas na seção 39 do `ContextoProjeto.md` (removido; ver seção 15), uma
 branch por tarefa: falha do banco e páginas de erro em `cadastros` (M-03),
 limite de tentativas e sessão de 8 h (M-01), CI (B-02), logs e higiene de
 configuração (B-05) e documentação (B-01, B-03). A situação por achado está em
 [`documentacao/12-pendencias-e-riscos.md`](documentacao/12-pendencias-e-riscos.md).
 Corrigido no código não equivale a publicado. A única alteração em banco remoto
 foi a migration `financeiro/0005_habilitar_rls` na homologação (seção 39.7).
+
+## 15. N3 (consulta com RAG) e remoção dos documentos de registro — 29/11/2026
+
+Documentação da N3, escrita a partir do código integrado:
+
+| Documento | Conteúdo |
+| --- | --- |
+| [ADR-003](arquitetura/ADR-003-rag-consulta.md) | Decisões do RAG (vetores em `JSONField`, chave digitada na tela e só na memória do navegador, indexação em lotes, itens da nota, embeddings); **proposta**, sem aprovação formal |
+| [documentacao/02](documentacao/02-arquitetura.md), [06](documentacao/06-modelo-de-dados.md), [07](documentacao/07-agents-e-contratos.md) | App `consulta`, tabelas `itens_notas_fiscais` e `embeddings_movimentos`, `GeminiClient.gerar_embeddings` e `AgenteRag` |
+| [documentacao/08](documentacao/08-interface-e-rotas.md) | Tela Consultar: pergunta, forma de busca, chave, contador, histórico em abas, índice semântico, fragmentos HTML |
+| [documentacao/09](documentacao/09-seguranca-e-privacidade.md), [10](documentacao/10-configuracao-e-operacao.md), [11](documentacao/11-testes.md), [12](documentacao/12-pendencias-e-riscos.md) | Segurança da chave e do contexto, variáveis `GEMINI_MODELO_EMBEDDING`, `GEMINI_DIMENSAO_EMBEDDING`, `RAG_TOP_K` e `RAG_LOTE_INDEXACAO`, migrations, testes e riscos |
+| `carregar_demonstracao_producao.sh` (raiz) | Carga manual das 200 notas fictícias em produção; o roteiro de migrations de produção para a N3 ainda precisa ser definido |
+
+**Remoção.** Em 29/11/2026 o `ContextoProjeto.md` (registro histórico por tarefa) e o `ContextoFluxoGit.md` (fluxo Git) saíram da árvore (commit `cba8512`). O conteúdo continua no histórico do Git (`git show cba8512^:ContextoProjeto.md`). Os documentos datados que os citam (auditorias, planos de organização, contrato GR-51, ADRs, protótipos) preservam a referência como histórica: não os use como estado atual. O fluxo de Git segue o descrito no README: branch de tarefa → PR para `develop` → homologação → `main`.

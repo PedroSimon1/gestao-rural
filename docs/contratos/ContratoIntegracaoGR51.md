@@ -1,5 +1,7 @@
 # Contrato de Integração GR-51 — Gestão Rural, N2 Etapa 2
 
+> **Nota de 29/11/2026:** `ContextoProjeto.md` e `ContextoFluxoGit.md` foram removidos da árvore. As referências a eles neste documento são históricas (conteúdo no histórico do Git); veja a seção 15 do [índice documental](../INDICE.md).
+
 > Atualização verificada em `aaa80cc`: consultar o adendo GR-16 ao final. Metadados/minutas anteriores preservam seu contexto histórico; a assinatura F-6 proposta ainda não está aprovada.
 
 | Item | Valor |
@@ -631,7 +633,7 @@ Antes de cada passo de código, cada integrante atualiza a própria `develop` lo
 
 ## 9. Regras de Git e documentação
 
-- Fluxo: `feature/*` → Pull Request → `develop` → homologação → `main` ([`ContextoFluxoGit.md`](../../ContextoFluxoGit.md)). `qa` não é usada.
+- Fluxo: `feature/*` → Pull Request → `develop` → homologação → `main` (`ContextoFluxoGit.md`). `qa` não é usada.
 - Um PR por tarefa; não misturar implementações não relacionadas. Este contrato tem **PR próprio**, da branch `docs/gr-51-contrato-integracao` para a `develop`, separado do PR da GR-43 (#29).
 - Commit, push, merge, criação de PR, deploy e migrations remotas são feitos **somente pelos integrantes**, nunca por agente de IA.
 - Mudança em contrato público (seção 4) atualiza este documento no mesmo PR, com revisão do outro integrante.

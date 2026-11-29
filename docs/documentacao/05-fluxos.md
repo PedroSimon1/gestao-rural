@@ -204,6 +204,16 @@ flowchart TD
 página fora do intervalo vira a mais próxima. `GET /financeiro/contas/{id}/` mostra o detalhe (classificações com a principal primeiro e todas as parcelas).
 Os filtros incluem cadastros **inativos** para preservar o histórico. Falha de banco: 503 com mensagem.
 
+### 8.1 Consulta em linguagem natural (RAG, N3)
+
+`/consulta/` (login exigido). O usuário digita a pergunta (até 500 caracteres), escolhe a forma de busca e informa a Gemini API Key; o servidor segue três passos e nunca guarda a chave:
+
+1. **Recuperar** até `RAG_TOP_K` contas: na busca simples, por palavras (fornecedor, itens, classificações, nota); na semântica, pelo cosseno entre o embedding da pergunta e os do índice (`EmbeddingMovimento`).
+2. **Injetar** o contexto no prompt: os dados das contas relidos do banco, sem CPF/CNPJ, delimitados em `<dados>`.
+3. **Gerar** a resposta com o Gemini (`AgenteRag`); a tela mostra a resposta formatada e as contas consultadas como fontes.
+
+A busca semântica só vê as contas **indexadas**: "Atualizar índice" indexa as pendentes em lotes (`RAG_LOTE_INDEXACAO`), repetindo-os até zerar ou até 120 s. Com JavaScript, perguntas e atualização do índice vão por `fetch` e a página não recarrega: cada pergunta entra como uma aba no topo do histórico (só na memória da página). Sem JavaScript, o formulário recarrega a página com a última resposta. Detalhes em [08](08-interface-e-rotas.md) e [09](09-seguranca-e-privacidade.md).
+
 ## 9. Manutenção de cadastros
 
 **Pessoas** (`/cadastros/pessoas/`) e **Classificações** (`/cadastros/classificacoes/`):

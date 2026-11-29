@@ -50,8 +50,9 @@ Esta seção descreve os controles que existem no código, os limites conhecidos
 | Mensagens ao usuário | Fixas por código; sem etapa, traceback, status da API ou resposta bruta | `ProcessamentoError` |
 | Prompt injection | O Extrator manda ignorar instruções escritas no PDF; saídas restritas por schema/Enum | `agents/extrator/agent.py` |
 | Minimização de dados enviados | O Classificador **não recebe** CPF/CNPJ nem dados do faturado | `agents/classificador/agent.py` |
-| Chave na consulta e no índice | Informada a cada ação, nunca persistida; removida de `form.data` antes do template e retirada de `cleaned_data` quando o formulário é válido; `PasswordInput` sem reexibição | `consulta/forms.py`, `consulta/views.py` |
+| Chave na consulta e no índice | Nunca persistida no servidor (nem em sessão, cookie ou log). Na tela, com JavaScript, é digitada uma vez e fica só no campo da página, sendo reenviada a cada pedido; não vai a `localStorage` nem `sessionStorage` e é apagada ao recarregar, fechar ou sair da página (`pagehide`). No servidor é removida de `form.data` antes do template e de `cleaned_data` quando o formulário é válido; `PasswordInput` sem reexibição; `sensitive_post_parameters` | `consulta/static/consulta/consulta.js`, `consulta/forms.py`, `consulta/views.py` |
 | Contexto RAG mínimo | Textos de consulta/indexação não incluem campos de CPF/CNPJ; incluem nomes, valores, datas e itens. A pergunta também é enviada ao Gemini: não inserir documentos pessoais no texto livre | `consulta/texto.py`, `consulta/servico.py` |
+| Histórico da consulta | As perguntas e respostas do chat existem só no DOM da página (não são gravadas) e somem junto com a chave. A pergunta é escapada ao exibir; a resposta do Gemini é escapada antes de entrarem as tags de formatação (`consulta/templatetags/resposta.py`), então o modelo não injeta HTML | `consulta/templates/consulta/_turno.html`, `consulta/templatetags/resposta.py` |
 | Dados não confiáveis no RAG | Informações originadas em PDF/LLM e cadastros ficam delimitadas em `<dados>`; delimitadores internos são neutralizados e o prompt manda ignorar instruções nos dados | `agents/rag/agent.py` |
 
 ### 2.4 Upload

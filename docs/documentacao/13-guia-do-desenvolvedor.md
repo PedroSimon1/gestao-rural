@@ -4,12 +4,12 @@ Leia antes de começar uma funcionalidade nova ou uma correção. É um mapa de 
 
 ## 1. Antes de começar
 
-1. **Branch certa.** Nunca desenvolva em `main` nem em `develop`. Crie `feature/*`, `fix/*`, `docs/*`, `refactor/*`, `test/*` ou `chore/*` a partir de `develop` atualizada ([`ContextoFluxoGit.md`](../../ContextoFluxoGit.md)).
+1. **Branch certa.** Nunca desenvolva em `main` nem em `develop`. Crie `feature/*`, `fix/*`, `docs/*`, `refactor/*`, `test/*` ou `chore/*` a partir de `develop` atualizada (resumo do fluxo em [10](10-configuracao-e-operacao.md), seção 9).
 2. **Estado local.** `git status --short --branch`: identifique alterações preexistentes (podem ser de outro integrante). Não reverta nem "limpe" o que você não entende.
 3. **Linha de base.** Rode `DJANGO_DEBUG=True python manage.py test` (ou o app que vai tocar) **antes** de mudar, para saber o que já falhava.
 4. **Leia a regra.** [04](04-regras-de-negocio.md) (regras), [06](06-modelo-de-dados.md) (dados) e [05](05-fluxos.md) (fluxo) do que vai tocar. Se a mudança conflita com uma decisão registrada (`DQ-xx`, `D-xx`, `T-xx`), **pare e consulte a equipe**: não reabra decisão como se estivesse indefinida.
 5. **Escopo.** Faça o que foi pedido. Sem refatoração extensa, sem mudar arquitetura por preferência, sem atualizar dependências sem justificativa, sem criar camadas "por formalidade".
-6. **Fontes de verdade** (em ordem): código e testes → `ContextoProjeto.md` → matriz de requisitos → ADRs → README. Em divergência entre fontes, **registre o conflito**; não invente a resolução.
+6. **Fontes de verdade** (em ordem): código e testes → matriz de requisitos → ADRs → esta documentação → README. Em divergência entre fontes, **registre o conflito**; não invente a resolução.
 
 ## 2. Onde mexer
 
@@ -105,9 +105,9 @@ git diff --check
 
 ## 7. Ao terminar
 
-- **Registre** o que foi feito no `ContextoProjeto.md`, na mesma branch, seguindo a estrutura das seções existentes (identificação, objetivo, implementação, arquivos, decisões, banco, testes, integração, pendências, Git). Não apague nem sobrescreva o histórico.
+- Descreva a mudança no PR: objetivo, arquivos, decisões, banco, testes, pendências. O registro por tarefa no `ContextoProjeto.md` foi descontinuado em 29/11/2026 (o arquivo foi removido).
 - **Atualize esta documentação** (`docs/documentacao/`) se mudou comportamento, regra, modelo, contrato, rota ou configuração.
-- Matriz de requisitos, ADRs, README e `ContextoFluxoGit.md`: só quando houver mudança **consolidada**; edições pontuais.
+- Matriz de requisitos, ADRs e README: só quando houver mudança **consolidada**; edições pontuais.
 - Revise os arquivos alterados à procura de **segredos** acidentais.
 - Commit, push, PR para `develop`, merge e deploy são do responsável. Não os faça sem combinar.
 - Não comece outra tarefa automaticamente.

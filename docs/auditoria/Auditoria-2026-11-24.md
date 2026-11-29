@@ -1,5 +1,7 @@
 # Auditoria do projeto — 24/11/2026
 
+> **Nota de 29/11/2026:** `ContextoProjeto.md` e `ContextoFluxoGit.md` foram removidos da árvore. As referências a eles neste documento são históricas (conteúdo no histórico do Git); veja a seção 15 do [índice documental](../INDICE.md).
+
 Referência: `5f19ce0` (`origin/develop`, PR #57). `origin/main` está em `c3d4239`
 (PR #58, 27/10/2026), com **árvore idêntica** à da `develop` (`git diff` vazio).
 Branch de trabalho: `docs/auditoria-24-11`, sem alterações de código.
