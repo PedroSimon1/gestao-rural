@@ -30,7 +30,7 @@ O `config/settings.py` lê o `.env` com `python-dotenv` **sem sobrescrever** var
 | `GEMINI_MODELO_EMBEDDING` | Não | `gemini-embedding-001` | Modelo do índice; `gemini-embedding-2` é recusado pelo cliente |
 | `GEMINI_DIMENSAO_EMBEDDING` | Não | `768` (inteiro positivo) | Dimensão dos vetores; mudar exige reindexar |
 | `RAG_TOP_K` | Não | `5` (inteiro positivo) | Máximo de movimentos recuperados para o contexto |
-| `RAG_LOTE_INDEXACAO` | Não | `20` (inteiro positivo) | Movimentos por clique em "Atualizar índice"; limite efetivo de 100 por lote |
+| `RAG_LOTE_INDEXACAO` | Não | `20` (inteiro positivo) | Movimentos por **lote** de indexação (máximo efetivo de 100). Um clique em "Atualizar índice" repete os lotes até zerar ou até 120 s (`ORCAMENTO_ATUALIZACAO_SEGUNDOS`); lote maior = menos chamadas, mesmos tokens |
 | `MAX_PDF_UPLOAD_SIZE_MB` | Não | `10` (inteiro; inválido impede a inicialização) | Limite do PDF |
 | `GUNICORN_TIMEOUT` | Não | `420` | `start.sh` |
 | `WEB_CONCURRENCY` | Não | `1` | Número de workers (`start.sh`) |
@@ -168,7 +168,7 @@ flowchart LR
 
 ## 9. Fluxo Git (resumo)
 
-Referência oficial: [`ContextoFluxoGit.md`](../../ContextoFluxoGit.md).
+Resumo do fluxo adotado pela equipe. O documento `ContextoFluxoGit.md` foi removido em 29/11/2026 (histórico no Git: `git show cba8512^:ContextoFluxoGit.md`).
 
 - Branches de tarefa: `feature/*`, `fix/*`, `docs/*`, `refactor/*`, `test/*`, `chore/*` — criadas a partir de `develop` atualizada.
 - `develop` (integração/homologação) e `main` (produção): **ninguém desenvolve nem faz push direto**; tudo entra por **Pull Request** com revisão e testes.

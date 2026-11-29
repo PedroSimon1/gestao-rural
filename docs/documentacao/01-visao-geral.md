@@ -44,11 +44,15 @@ Projeto acadêmico (ESW424, UniRV) de **Pedro Simon** e **Gustavo Lopes**.
 7. Permite **consultar contas** (filtros, lista, detalhe com classificações e parcelas).
 8. Permite **manter pessoas, papéis e classificações**, com inativar/reativar, sem exclusão física.
 9. Mostra no rodapé o **SHA do commit publicado** (quando a plataforma o informa).
+10. Permite **perguntar em linguagem natural** sobre as contas (tela Consultar, N3): busca simples
+    ou semântica (embeddings), resposta escrita pelo Gemini com as contas consultadas como fontes,
+    e histórico de perguntas apenas na memória da página. A chave também é digitada na tela e não é guardada.
+11. Grava os **itens da nota** confirmada (`itens_notas_fiscais`), exibidos no detalhe da conta e usados na consulta.
 
 ## 5. O que o sistema ainda não faz
 
 - **Cadastro pendente pelo botão da tela** (F-6): o serviço existe, mas não é idempotente e não está ligado à tela.
-- **Manutenção financeira**: editar, cancelar ou dar baixa em movimentos/parcelas; histórico de parcelas (GR-39/49).
+- **Manutenção financeira**: editar ou cancelar movimentos/parcelas, pagamento parcial e histórico de parcelas (GR-39/49); só existe a baixa simples.
 - **Quitação, amortização, saldo**, painel, alertas, conciliação e ingestão por e-mail.
 - **Classificação de RECEITA pelo Agent**: o Agent só trata despesas; contas a receber nascem só pelo fluxo manual.
 - **Mais de uma classificação por nota**: o fluxo da nota usa a classificação sugerida (ou escolhida) como única e principal; várias classificações só existem no fluxo manual.
@@ -58,9 +62,10 @@ Projeto acadêmico (ESW424, UniRV) de **Pedro Simon** e **Gustavo Lopes**.
 ## 5.1 Estados de entrega
 
 Implementado, integrado, validado localmente, homologado e publicado são coisas diferentes.
-Em 24/11/2026 (auditoria), constam: código integrado em `develop` e `main` (árvores idênticas na
-referência da auditoria), 1.153 testes aprovados no PostgreSQL local, **sem** verificação de
-homologação, URL pública, migrations em QA/PROD nem entrega no Classroom.
+Em 29/11/2026, constam: N3 implementada e testada localmente com o Gemini **simulado** (1.486 testes
+aprovados no PostgreSQL local). Na auditoria de 24/11/2026, o código estava integrado em `develop` e `main`
+(árvores idênticas, 1.153 testes). **Sem** verificação de homologação da N3, URL pública, migrations em
+QA/PROD nem entrega no Classroom.
 
 ## 6. Tecnologias
 

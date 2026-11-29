@@ -1,5 +1,7 @@
 # Matriz de Requisitos — N2 Etapa 2
 
+> **Nota de 29/11/2026:** `ContextoProjeto.md` e `ContextoFluxoGit.md` foram removidos da árvore. As referências a eles neste documento são históricas (conteúdo no histórico do Git); veja a seção 15 do [índice documental](../INDICE.md).
+
 > Matriz rastreável do que foi pedido para a **N2 Etapa 2** do Gestão Rural, com a situação de cada item no código auditado.
 >
 > **Responsáveis:** a coluna mostra o responsável **planejado** e o pacote de trabalho (P01–P10), conforme a divisão aprovada para planejamento em 24/10/2026 no [plano de responsabilidades](../organizacao/Plano_Responsabilidades_N2_Etapa2.md). Atribuição não é implementação: a coluna **Situação** só muda com evidência.
@@ -23,7 +25,7 @@
 | **PROF** | `PROJETO ADMINISTRATIVO - N2 - Etapa 2.docx`                  | `../Documentos/Att-02--27-10--N2 - Avaliação (Parte 2)/`                                       | oficial (professor) |
 | **CLASS** | `Instruções Parte 2.pdf` (captura da postagem do Classroom)  | `../Documentos/Att-02--27-10--N2 - Avaliação (Parte 2)/`                                       | oficial (Classroom) |
 | **AULA** | `03 - Aula - Pratica de Engenharia (Agents).pptx`             | `../Documentos/Att-01--21-09-Agent IA/Material/`                                               | oficial (material didático; fluxo de Agents e Etapa 1) |
-| **CTX**  | `ContextoProjeto.md` (auditoria de 24/10/2026)                | [`../../ContextoProjeto.md`](../../ContextoProjeto.md)                                         | estado técnico verificado |
+| **CTX**  | `ContextoProjeto.md` (auditoria de 24/10/2026)                | `../../ContextoProjeto.md`                                         | estado técnico verificado |
 | **ADR1** | ADR-001 Supabase                                              | [`../arquitetura/ADR-001-supabase.md`](../arquitetura/ADR-001-supabase.md)                     | decisão da equipe |
 
 As seções do documento PROF são citadas pelo título original: "Funcionalidades que serão implementadas", "Regras de negócios", "ATIVIDADE 2° Etapa", "Note que as seguintes entidades serão afetadas", "ENTREGA" e "RECOMENDAÇÃO DE LAYOUT".

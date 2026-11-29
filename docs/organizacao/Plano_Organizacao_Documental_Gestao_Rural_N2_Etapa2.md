@@ -1,5 +1,7 @@
 # Plano de Organização Documental — Gestão Rural, N2 Etapa 2
 
+> **Nota de 29/11/2026:** `ContextoProjeto.md` e `ContextoFluxoGit.md` foram removidos da árvore. As referências a eles neste documento são históricas (conteúdo no histórico do Git); veja a seção 15 do [índice documental](../INDICE.md).
+
 | Item            | Valor                                                                                         |
 | --------------- | --------------------------------------------------------------------------------------------- |
 | Data            | 24/10/2026                                                                                    |
@@ -72,7 +74,7 @@ Os documentos acadêmicos continuam fora do repositório, em `../Documentos/`, s
 | Arquitetura atual       | código e ADRs aceitos                               | ADR mais recente prevalece sobre planos antigos                |
 | Decisões futuras        | ADRs                                                | decisão sem ADR = proposta                                     |
 | Estado de tarefas       | Jira atual                                          | `ContextoTasksJira.md` é só retrato histórico                  |
-| Fluxo de desenvolvimento | [`ContextoFluxoGit.md`](../../ContextoFluxoGit.md) (v1.0, 24/10/2026) | prevalece sobre resumos (como o [guia de integração](LEIA-ME-integracao.md)) e sobre o fluxo antigo com `qa` (HISTÓRICO) |
+| Fluxo de desenvolvimento | `ContextoFluxoGit.md` (v1.0, 24/10/2026) | prevalece sobre resumos (como o [guia de integração](LEIA-ME-integracao.md)) e sobre o fluxo antigo com `qa` (HISTÓRICO) |
 | Histórico               | documentos e commits anteriores                     | nunca sobrescreve o estado atual                               |
 
 ## 6. Critérios para manutenção
@@ -128,7 +130,7 @@ Os documentos acadêmicos continuam fora do repositório, em `../Documentos/`, s
 | 9 | Atualização pontual do `ContextoProjeto.md` (Supabase, Neon como histórico, links), preservando a auditoria | FEITO |
 | 10 | Revisão cruzada de links e consistência; `git diff --check`                          | FEITO     |
 | 11 | Revisão humana dos documentos pela equipe                                            | PENDENTE  |
-| 12 | Criação do [`ContextoFluxoGit.md`](../../ContextoFluxoGit.md) (fluxo `develop` → `main`; `qa` como HISTÓRICO) e atualização das referências ao fluxo | FEITO |
+| 12 | Criação do `ContextoFluxoGit.md` (fluxo `develop` → `main`; `qa` como HISTÓRICO) e atualização das referências ao fluxo | FEITO |
 | 13 | Commit, PR para `develop` e depois para `main`                                       | PENDENTE (exige autorização) |
 
 ## 11. Documentos ainda não localizados ou não consultados
@@ -173,7 +175,7 @@ A Fase 2 pode começar quando:
 
 1. a equipe revisou e aceitou a matriz e o ADR-001 (ORG-1);
 2. existe resposta ou decisão provisória para **Q-01** (escopo dos CRUDs) e **Q-02** (criação automática ou com confirmação), porque elas definem o tamanho do trabalho. **Atendido em 24/10/2026** por decisão da equipe (ORG-6);
-3. o [`ContextoFluxoGit.md`](../../ContextoFluxoGit.md) foi revisado pela equipe (ORG-2);
+3. o `ContextoFluxoGit.md` foi revisado pela equipe (ORG-2);
 4. a documentação foi integrada ou, no mínimo, está disponível para os dois integrantes.
 
 Dado o prazo de 27/10/2026, o critério 4 pode ser aceito de forma provisória, desde que isso fique registrado. A organização das tarefas no Jira vem depois da consolidação documental.

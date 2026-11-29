@@ -45,9 +45,10 @@ flowchart LR
 | --- | --- |
 | `agents` | `GeminiClient`; `extrator/` (schemas v1 e v2, prompt, `AgentExtrator`); `classificador/` (`AgentClassificador`, `CategoriaDespesa`, `TipoDespesa` como conjunto padrão); `rag/` (`AgenteRag`, resposta textual com contexto recuperado) |
 | `cadastros` | Models `Pessoa`, `PapelPessoa`, `Classificacao`; validação de CPF/CNPJ; consultas de existência; resolução de pessoas da nota (F-4); cadastro pendente (F-6); telas de Pessoas e Classificações |
+| `comum` | Código neutro compartilhado fora dos apps: CPF/CNPJ (`documentos_br.py`, dígitos verificadores) e a chave e o dono da sessão das análises (`sessao.py`) |
 | `documentos` | Upload e validação do PDF; `processar_pdf`; `AnalisePendente`; correções; `conferir_nota` (F-3); telas de envio, conferência, confirmação; comando `expirar_analises`; tag do SHA publicado |
 | `financeiro` | Models `MovimentoConta`, `MovimentoClassificacao`, `ParcelaConta`, `NotaFiscalLancada`; `registrar_movimento`; `lancar_nota` (F-5); identidade fiscal (F-1); contas manuais; consultas e telas de Contas |
-| `consulta` | Perguntas em linguagem natural; recuperação literal e por cosseno; textos sem campos de CPF/CNPJ; `EmbeddingMovimento`; indexação incremental em lotes e tela Consultar |
+| `consulta` | Perguntas em linguagem natural; recuperação literal e por cosseno; textos sem campos de CPF/CNPJ; `EmbeddingMovimento`; indexação incremental em lotes; tela Consultar em formato de chat (histórico em abas só na memória da página, contador de caracteres, formatação segura da resposta em `templatetags/resposta.py`, `static/consulta/consulta.js`) |
 | `usuarios` | Login/logout de demonstração e `demo_login_required` |
 | `config` | `settings.py`, `urls.py`, executor de testes com banco local, middleware de privacidade |
 
@@ -56,7 +57,7 @@ flowchart LR
 - `usuarios.demo` importa `documentos.analises` (garante/descarta o código das análises no login e logout).
 - `documentos` importa `cadastros`, `financeiro`, `agents` e `usuarios`.
 - `financeiro` importa `cadastros`. `cadastros` **não** importa `financeiro` nem `documentos`.
-- `cadastros.validators` reutiliza `agents.extrator.schemas` (`cpf_dv_valido`, `cnpj_dv_valido`): a regra do dígito verificador é uma só.
+- `comum` não importa nenhum app. A regra do dígito verificador de CPF/CNPJ é uma só (`comum.documentos_br`), usada por `agents.extrator`, `cadastros.validators` e `financeiro.identidade_fiscal`.
 - `agents.extrator.schemas_v2` importa `financeiro.identidade_fiscal` **dentro de função** (validação da chave de acesso), para evitar ciclo.
 - `consulta` importa `financeiro` (modelos), `documentos` (campo de chave do formulário), `agents` e `usuarios`; `financeiro`, `cadastros` e `documentos` **não importam `consulta`** (ADR-003).
 
@@ -74,8 +75,11 @@ flowchart LR
 │   ├── forms.py  forms_classificacoes.py  views.py  views_classificacoes.py  urls.py
 │   ├── migrations/         0001 a 0003
 │   └── templates/ static/
+├── comum/                  documentos_br.py (CPF/CNPJ), sessao.py (dono da sessão)
 ├── consulta/               serviço, recuperação simples/vetorial, texto e indexação
-│   ├── models.py  forms.py  views.py  urls.py
+│   ├── models.py  forms.py  views.py  urls.py  servico.py
+│   ├── templatetags/resposta.py   formatação segura da resposta
+│   ├── static/consulta/consulta.js   chat sem recarregar e contador de caracteres
 │   ├── migrations/         0001 e 0002
 │   └── templates/consulta/
 ├── documentos/             nota fiscal: da entrada à confirmação
@@ -97,7 +101,7 @@ flowchart LR
 ├── docs/                   documentação (esta pasta em docs/documentacao/)
 ├── build.sh  start.sh      publicação (Render)
 ├── requirements.txt  .python-version  .env.example
-└── ContextoProjeto.md  ContextoFluxoGit.md  README.md
+└── README.md
 ```
 
 Cada app tem seus testes ao lado do código (`test_*.py`).

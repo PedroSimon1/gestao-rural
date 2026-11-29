@@ -12,7 +12,7 @@ Testes que não usam banco (SimpleTestCase) não dependem de nada disso.
 setup_databases() chamado sem aliases (fora do `manage.py test`) também troca
 todas as conexões para o banco local antes de conectar: em 27/10/2026, um
 script auxiliar que fez essa chamada criou um banco de teste no servidor de
-DB_* (ContextoProjeto.md, 15.1.20 e 15.1.21).
+DB_* (ver docs/documentacao/11-testes.md, seção 2).
 """
 
 import os
