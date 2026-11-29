@@ -18,10 +18,12 @@ TIPO_DO_FRAGMENTO = "X-Consulta-Resultado"
 
 def _retirar_chave(form):
     """O formulário vai ao template: a chave sai dele antes, mesmo com erros de validação."""
-    chave = form.cleaned_data.pop("gemini_api_key", None) if form.is_valid() else None
+    valido = form.is_valid()
+    # Com outro campo inválido, a chave (se válida) continua em cleaned_data: sai de lá também.
+    chave = form.cleaned_data.pop("gemini_api_key", None)
     form.data = form.data.copy()
     form.data.pop("gemini_api_key", None)
-    return chave
+    return chave if valido else None
 
 
 def _mensagens(form):
