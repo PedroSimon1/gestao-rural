@@ -1,6 +1,6 @@
 # Índice Documental — Gestão Rural
 
-> Estado atual (29/11/2026): N2 Etapa 2 integrada e **N3 (consulta com RAG)** implementada; veja a seção 15. A auditoria de 24/11/2026 (seção 12) e a GR-16 de 27/10/2026 (seção 11) seguem como evidências datadas. `ContextoProjeto.md` e `ContextoFluxoGit.md` **foram removidos da árvore** (seção 15): onde aparecem abaixo, são referências históricas. A fonte de verdade é o código, os testes e [`documentacao/`](documentacao/README.md).
+> Estado atual (29/11/2026): N2 Etapa 2 integrada e **N3 (consulta com RAG)** implementada; veja as seções 15 e 16. A auditoria de **29/11/2026** (seção 16) é a mais recente; a de 24/11/2026 (seção 12) e a GR-16 de 27/10/2026 (seção 11) seguem como evidências datadas. `ContextoProjeto.md` e `ContextoFluxoGit.md` **foram removidos da árvore** (seção 15): onde aparecem abaixo, são referências históricas. A fonte de verdade é o código, os testes e [`documentacao/`](documentacao/README.md).
 
 ## 1. Identificação
 
@@ -209,3 +209,13 @@ Documentação da N3, escrita a partir do código integrado:
 | `carregar_demonstracao_producao.sh` (raiz) | Carga manual das 200 notas fictícias em produção; o roteiro de migrations de produção para a N3 ainda precisa ser definido |
 
 **Remoção.** Em 29/11/2026 o `ContextoProjeto.md` (registro histórico por tarefa) e o `ContextoFluxoGit.md` (fluxo Git) saíram da árvore (commit `cba8512`). O conteúdo continua no histórico do Git (`git show cba8512^:ContextoProjeto.md`). Os documentos datados que os citam (auditorias, planos de organização, contrato GR-51, ADRs, protótipos) preservam a referência como histórica: não os use como estado atual. O fluxo de Git segue o descrito no README: branch de tarefa → PR para `develop` → homologação → `main`.
+
+## 16. Auditoria de 29/11/2026
+
+Referência `73e461e`. Auditoria completa somente leitura, com a N3.
+
+| Documento | Finalidade |
+| --- | --- |
+| [Auditoria 29/11/2026](auditoria/Auditoria-2026-11-29.md) | Verificações executadas (1.486 testes OK, `ruff`, `pip-audit`, migrations), pontos fortes, achados A-01 a I por severidade e ações recomendadas |
+
+Achado que exige ação antes de publicar a N3: **não há roteiro de migrations de produção, e as migrations precisam entrar antes do deploy da `main`** (A-01). Nenhuma alteração de código ou dependência foi feita pela auditoria. `.env` e `README.txt` não foram lidos.
