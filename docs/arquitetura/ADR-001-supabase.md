@@ -1,5 +1,7 @@
 # ADR-001 — Adoção do Supabase PostgreSQL para a N2 Etapa 2
 
+> **Nota de 29/11/2026:** `ContextoProjeto.md` e `ContextoFluxoGit.md` foram removidos da árvore. As referências a eles neste documento são históricas (conteúdo no histórico do Git); veja a seção 15 do [índice documental](../INDICE.md).
+
 > **Estado: ACEITO — IMPLEMENTADO NO CÓDIGO (integrado a `develop` e `main`); aplicação das migrations em QA/PROD não verificada.**
 >
 > Este registro documenta uma decisão da equipe. Os textos das seções 2, 5, 8, 9 e 13 descrevem o estado de 24 a 26/10/2026 e são **HISTÓRICOS** (por exemplo, `DATABASES = {}` e a GR-33 "não integrada"). O estado atual está na seção 16 e na [auditoria de 24/11/2026](../auditoria/Auditoria-2026-11-24.md).
@@ -26,7 +28,7 @@
 | Substitui            | Plano Render + **Neon** PostgreSQL de `tecnologias.pdf` (out/2026), somente no item "hospedagem do banco" |
 | Substituído por      | —                                                                                     |
 | Código de referência | Registro original: `f7786e8` (tag `n2-etapa1-final`), sem banco. Estado atual: `5f19ce0` (`develop`) e `main` com a mesma árvore (auditoria de 24/11/2026) |
-| Documento central    | [`ContextoProjeto.md`](../../ContextoProjeto.md), seções 9.3, 10.4, 15, 22.2 e 26     |
+| Documento central    | `ContextoProjeto.md`, seções 9.3, 10.4, 15, 22.2 e 26     |
 
 ## 2. Contexto
 
@@ -156,7 +158,7 @@ Requisitos para a implementação:
 
 | Documento                                                     | Impacto                                                                 |
 | ------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| [`ContextoProjeto.md`](../../ContextoProjeto.md)              | seções de tecnologias, arquitetura alvo, banco, ambientes, decisões, pendências e próximos passos passam a citar Supabase; Neon fica como HISTÓRICO |
+| `ContextoProjeto.md`              | seções de tecnologias, arquitetura alvo, banco, ambientes, decisões, pendências e próximos passos passam a citar Supabase; Neon fica como HISTÓRICO |
 | `tecnologias.pdf` (fora do repositório)                       | não editado; passa a ser HISTÓRICO quanto ao Neon                       |
 | [`docs/INDICE.md`](../INDICE.md)                              | registra este ADR e o estado de `tecnologias.pdf`                       |
 | [`docs/requisitos/matriz-n2-etapa2.md`](../requisitos/matriz-n2-etapa2.md) | itens de planejamento técnico (PT-*) apontam para este ADR    |
@@ -242,7 +244,7 @@ Aprovadas em conjunto por Pedro Simon e Gustavo Lopes em 26/10/2026. Na aprovaç
 5. Aplicar manualmente em homologação, após confirmar o destino e coordenar com a equipe.
 6. Homologar a funcionalidade.
 7. Aplicar manualmente em produção somente após autorização, preparação do banco e verificação da recuperação.
-8. Publicar a aplicação pelo fluxo Git aprovado ([`ContextoFluxoGit.md`](../../ContextoFluxoGit.md)).
+8. Publicar a aplicação pelo fluxo Git aprovado (`ContextoFluxoGit.md`).
 
 Até 26/10/2026 nenhuma migration existe e nenhuma foi aplicada em qualquer banco.
 
@@ -265,7 +267,7 @@ A decisão só passa para **IMPLEMENTADO** quando houver evidência de que:
 - `../Documentos/Att-02--27-10--N2 - Avaliação (Parte 2)/tecnologias.pdf` — plano anterior com Neon. Caminho relativo à raiz do repositório, fora do Git.
 - `../Documentos/Att-02--27-10--N2 - Avaliação (Parte 2)/PROJETO ADMINISTRATIVO - N2 - Etapa 2.docx` — requisitos oficiais da Etapa 2.
 - `../Documentos/Att-02--27-10--N2 - Avaliação (Parte 2)/Instruções Parte 2.pdf` — instruções do Classroom.
-- [`ContextoProjeto.md`](../../ContextoProjeto.md) — auditoria de 24/10/2026.
+- `ContextoProjeto.md` — auditoria de 24/10/2026.
 - [`docs/requisitos/matriz-n2-etapa2.md`](../requisitos/matriz-n2-etapa2.md).
 - Código: `config/settings.py`, `config/test_sem_banco.py`, `config/test_producao.py`, `build.sh`, `requirements.txt`.
 - Histórico: PRs #1–#14 usaram PostgreSQL com `psycopg` 3.3.6; o PR #15 (`69b7ca4`) removeu o banco.

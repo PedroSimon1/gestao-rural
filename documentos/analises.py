@@ -3,7 +3,7 @@
 Decisões aprovadas por Pedro Simon em 27/10/2026:
 
 - A análise fica em AnalisePendente (PostgreSQL), no app documentos.
-- Guarda o JSON final completo de montar_resultado (ContextoProjeto 17.3),
+- Guarda o JSON final completo de montar_resultado (docs/documentacao/07),
   apagado ao confirmar, cancelar ou expirar.
 - Validade de 30 minutos. D2 (27/11/2026): cada salvamento das correções
   renova os 30 minutos, até 3 horas depois da criação.

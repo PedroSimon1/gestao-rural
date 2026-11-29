@@ -53,7 +53,7 @@ if _render_hostname:
 # HTTPS
 # O Render termina o TLS no proxy e informa o protocolo original neste
 # cabeçalho; sem ele, o Django veria HTTP e recusaria o CSRF do login.
-# HSTS e redirecionamento HTTP→HTTPS ficam com a plataforma (ver 34.7).
+# HSTS e redirecionamento HTTP→HTTPS ficam com a plataforma (ver docs/documentacao/10-configuracao-e-operacao.md, seção 6).
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 # Cookies só por HTTPS em produção; em desenvolvimento (DEBUG=True) o login
@@ -71,6 +71,7 @@ INSTALLED_APPS = [
 
     # Apps do projeto
     'cadastros',
+    'consulta',
     'documentos',
     'financeiro',
     'usuarios',
@@ -243,6 +244,13 @@ FILE_UPLOAD_HANDLERS = ['documentos.uploads.PDFEmMemoriaUploadHandler']
 GEMINI_MODEL = os.getenv("GEMINI_MODEL")
 GEMINI_TIMEOUT_SEGUNDOS = os.getenv("GEMINI_TIMEOUT_SEGUNDOS") or "60"
 GEMINI_MAX_TENTATIVAS = os.getenv("GEMINI_MAX_TENTATIVAS") or "3"
+
+# Embeddings e RAG (consulta). Também lidos como texto e validados no ponto de
+# uso: GeminiClient (modelo e dimensão) e consulta/ (top-k e lote).
+GEMINI_MODELO_EMBEDDING = os.getenv("GEMINI_MODELO_EMBEDDING") or "gemini-embedding-001"
+GEMINI_DIMENSAO_EMBEDDING = os.getenv("GEMINI_DIMENSAO_EMBEDDING") or "768"
+RAG_TOP_K = os.getenv("RAG_TOP_K") or "5"
+RAG_LOTE_INDEXACAO = os.getenv("RAG_LOTE_INDEXACAO") or "20"
 
 # Login da demonstração (usuarios/demo.py)
 # Sem usuários: as credenciais vêm do ambiente e a autenticação fica só na

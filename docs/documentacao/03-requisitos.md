@@ -1,10 +1,10 @@
 # 03 — Requisitos
 
-Os identificadores **RF-01 a RF-17** e **RNF-01 a RNF-09** são os das seções 5 e 6 do
-`ContextoProjeto.md`; aqui a **situação foi atualizada com o código integrado**
-(as seções 5 e 6 do `ContextoProjeto.md` ainda mostram RF-08 a RF-14 como "não implementado",
-o que já não vale). Os identificadores **RF-18 a RF-22** e **RNF-10 a RNF-13** foram
-**acrescentados nesta documentação** para cobrir comportamentos que existem no código e não tinham ID.
+Os identificadores **RF-01 a RF-17** e **RNF-01 a RNF-09** são os das seções 5 e 6 do antigo
+`ContextoProjeto.md` (removido em 29/11/2026; histórico no Git); aqui a **situação foi atualizada com o código integrado**.
+Os identificadores **RF-18 a RF-26** e **RNF-10 a RNF-13** foram
+**acrescentados nesta documentação** para cobrir comportamentos que existem no código e não tinham ID
+(RF-23 a RF-26 são da N3).
 
 A rastreabilidade acadêmica completa (FUN, FLU, RN, ENT, UI, DEL, PT) está em
 [`docs/requisitos/matriz-n2-etapa2.md`](../requisitos/matriz-n2-etapa2.md).
@@ -17,7 +17,7 @@ Legenda de situação: **Atendido** (implementado e testado localmente), **Parci
 | --- | --- | --- | --- | --- |
 | RF-01 | Receber o PDF de uma nota fiscal pela Web | BASE-01 | Atendido | `documentos/forms.py`, `validators.py`, `uploads.py`, `views_analises.analise_criar` |
 | RF-02 | Extrair fornecedor, faturado, número, data, itens, parcelas e valor total | BASE-01 | Atendido (testes com Gemini simulado; precisão com PDF real não homologada) | `agents/extrator/` |
-| RF-03 | Classificar o tipo de despesa por IA a partir dos itens | BASE-01 | Atendido (2 categorias); inconclusiva preserva a extração | `agents/classificador/`, `documentos/processamento.py` |
+| RF-03 | Classificar o tipo de despesa por IA a partir dos itens | BASE-01 | Atendido (categorias de DESPESA ativas do cadastro); inconclusiva preserva a extração | `agents/classificador/`, `documentos/categorias.py`, `documentos/processamento.py` |
 | RF-04 | Exibir o resultado (JSON, resumo, justificativa) | BASE-01 | Atendido (tela de conferência mostra "Dados extraídos originalmente") | `documentos/templates/documentos/conferencia.html` |
 | RF-05 | Consultar no banco se o **fornecedor** existe | FLU-01 | Atendido | `cadastros/consultas.consultar_pessoa` |
 | RF-06 | Consultar no banco se o **faturado** existe | FLU-02 | Atendido | idem |
@@ -37,13 +37,17 @@ Legenda de situação: **Atendido** (implementado e testado localmente), **Parci
 | RF-20 | **Impedir lançar a mesma nota duas vezes** (identidade fiscal e idempotência da análise) | DQ-10, 15 a 18 | Atendido | `financeiro/identidade_fiscal.py`, `NotaFiscalLancada`, `analise_origem_id` único |
 | RF-21 | **Consultar contas** (lista com filtros e detalhe com classificações, parcelas, valor em aberto e nota fiscal) e **dar baixa** em parcela (paga/recebida, com desfazer) | GR-49, D1 | **Parcial**: consulta e baixa simples; sem editar, cancelar movimento/parcela, pagamento parcial ou histórico | `financeiro/views_consultas.py`, `financeiro/views_pagamentos.py`, `financeiro/pagamentos.py` |
 | RF-22 | Criar uma **classificação de despesa** durante a conferência, sem perder o rascunho | FLU-07 | Atendido | `views_analises.analise_conferencia` (ação `criar_classificacao`) |
+| RF-23 | **Perguntar em linguagem natural** sobre as contas e receber resposta elaborada por um LLM (RAG), com as contas usadas como fontes | N3 | Atendido no código; **sem teste com Gemini real** | `consulta/`, `agents/rag/` |
+| RF-24 | **Busca simples** (palavras da pergunta) e **busca semântica** (embeddings) como duas formas de recuperar as contas | N3 | Atendido; a semântica exige o índice atualizado | `consulta/recuperacao_simples.py`, `recuperacao_vetorial.py`, `indexacao.py` |
+| RF-25 | **Persistir os itens da nota** confirmada e exibi-los no detalhe da conta | N3 | Atendido (notas anteriores não têm itens) | `financeiro/itens_nota.py`, `ItemNotaFiscal` |
+| RF-26 | **Chat da consulta**: perguntas em sequência na mesma página, histórico em abas e chave digitada uma vez, tudo só na memória da página | N3 | Atendido com JavaScript; sem ele, o formulário recarrega a página | `consulta/static/consulta/consulta.js`, `consulta/views.py` |
 
 ### 1.1 Pendente de confirmação (dúvidas de escopo)
 
 | ID | Dúvida | Decisão atual |
 | --- | --- | --- |
 | Q-01 | As telas CRUD completas de **todas** as funcionalidades "Manter/Registrar" são obrigatórias? | A equipe priorizou o fluxo da nota e **também** implementou os cadastros; o professor não respondeu |
-| Q-05 | Quais categorias valem, e como o Enum do Classificador corresponde ao cadastro? | O `codigo` espelha o Enum; só 2 categorias de DESPESA existem na carga inicial; categorias do cliente e de RECEITA sem lista aprovada |
+| Q-05 | Quais categorias de negócio valem? | Só 2 categorias de DESPESA na carga inicial; o Classificador recebe as categorias ativas do banco, sem Enum fixo para novos códigos; lista do cliente e de RECEITA sem aprovação |
 | Q-06 | O Classificador deve devolver mais de uma classificação por nota? | Sem decisão; hoje devolve uma |
 | Q-10 | Contas a receber entram no fluxo automático? | Não; só pelo fluxo manual |
 
@@ -51,19 +55,19 @@ Legenda de situação: **Atendido** (implementado e testado localmente), **Parci
 
 | ID | Requisito | Situação | Evidência |
 | --- | --- | --- | --- |
-| RNF-01 | Simplicidade visual e linguagem direta (usuários de baixa escolaridade) | Atendido na interface atual (telas em português, mensagens por código) | Templates, `MENSAGENS` em `views_confirmacao.py`, `SUGESTOES_ERRO` em `views.py` |
+| RNF-01 | Simplicidade visual e linguagem direta (usuários de baixa escolaridade) | Atendido na interface atual (telas em português, mensagens por código) | Templates, `MENSAGENS` em `documentos/mensagens_conferencia.py`, `SUGESTOES_ERRO` em `views.py` |
 | RNF-02 | Mínima intervenção manual | **Parcial**: extração e classificação são automáticas; a confirmação é manual por decisão (DQ-02); sem e-mail | Fluxo em [05](05-fluxos.md) |
 | RNF-03 | Mensagens claras, sem códigos técnicos nem dados internos | Atendido (mensagens fixas por código de erro; sem traceback, sem valores, sem documentos) | `ProcessamentoError`, `mensagem_validacao` |
 | RNF-04 | Consistência aritmética dos valores monetários | Atendido: `Decimal`, 2 casas, positivo, teto < R$ 10 bi; soma das parcelas = total, conferida também no banco | `financeiro/servicos.py`, gatilho `0002` |
 | RNF-05 | Sistema hospedado e acessível | **Não reverificado** (Render, registrado em 29/09/2026) | [10](10-configuracao-e-operacao.md) |
 | RNF-06 | Segurança de credenciais e da chave de IA | Atendido no código (ver [09](09-seguranca-e-privacidade.md)); HSTS/HTTPS e Data API do Supabase dependem de verificação humana | `config/settings.py`, `usuarios/demo.py` |
 | RNF-07 | Cadastros e registros financeiros nunca excluídos fisicamente | Atendido no código (ORM recusa `delete`; FKs `PROTECT`) | `SemExclusaoQuerySet`, `RegistroFinanceiro` |
-| RNF-08 | Tempo de processamento | **Sem métrica definida**; pior caso técnico ≈ 7 minutos com 1 worker | `start.sh`, `GEMINI_*` |
+| RNF-08 | Tempo de processamento | **Sem métrica definida**; pior caso técnico de um PDF ≈ 7 minutos, ocupando uma thread; padrão de 1 worker `gthread` com 4 threads, que se esgotam com 4 PDFs simultâneos | `start.sh`, `GEMINI_*`, `WEB_THREADS` |
 | RNF-09 | Custo zero de infraestrutura | **Pendente de confirmação** (Render Free; plano do Supabase a definir) | ADR-001 |
 | RNF-10 | **Integridade e concorrência**: duas confirmações simultâneas ou um reenvio não duplicam; inativação concorrente não passa entre validação e gravação | Atendido: `select_for_update`, índices únicos, transação única | `financeiro/servicos.py`, `documentos/analises.py` |
 | RNF-11 | **Privacidade**: nenhum PDF ou chave em disco/log; respostas dinâmicas sem cache; dados da nota apagados ao encerrar a análise | Atendido; limites conhecidos em [09](09-seguranca-e-privacidade.md) | `config/privacidade.py`, `documentos/uploads.py` |
-| RNF-12 | **Testabilidade**: suíte com banco real isolado, sem tocar bancos compartilhados | Atendido: 1.153 testes (auditoria de 24/11/2026) | [11](11-testes.md) |
-| RNF-13 | **Rastreabilidade**: decisões e histórico documentados por tarefa | Atendido por `ContextoProjeto.md` e `docs/`; seções antigas defasadas | [12](12-pendencias-e-riscos.md) |
+| RNF-12 | **Testabilidade**: suíte com banco real isolado, sem tocar bancos compartilhados | Atendido: 1.486 testes (29/11/2026) | [11](11-testes.md) |
+| RNF-13 | **Rastreabilidade**: decisões documentadas | Atendido por esta documentação, ADRs e pela matriz; o registro por tarefa (`ContextoProjeto.md`) foi removido em 29/11/2026 | [12](12-pendencias-e-riscos.md) |
 
 ## 3. Critérios de aceite resumidos do fluxo principal (FLU-01 a FLU-10)
 

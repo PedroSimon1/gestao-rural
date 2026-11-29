@@ -24,16 +24,20 @@ O `config/settings.py` lê o `.env` com `python-dotenv` **sem sobrescrever** var
 | `DB_CONNECT_TIMEOUT` | Não | `10` (segundos, inteiro ≥ 1) | |
 | `DB_TEST_HOST`, `DB_TEST_NAME`, `DB_TEST_USER` | Para rodar testes com banco | host **local**; nome começa com `test_` e ≠ `DB_NAME` | PostgreSQL **local** descartável |
 | `DB_TEST_PORT`, `DB_TEST_PASSWORD`, `DB_TEST_CONNECT_TIMEOUT` | Não | `5432`, vazia (peer), `10` | |
-| `GEMINI_MODEL` | **Sim**, para processar PDFs | nome do modelo | Validada quando o `GeminiClient` é criado |
+| `GEMINI_MODEL` | **Sim**, para processar PDFs, consultar e atualizar o índice | nome do modelo | Validada quando o `GeminiClient` é criado |
 | `GEMINI_TIMEOUT_SEGUNDOS` | Não | `60` | Por tentativa |
 | `GEMINI_MAX_TENTATIVAS` | Não | `3` | |
+| `GEMINI_MODELO_EMBEDDING` | Não | `gemini-embedding-001` | Modelo do índice; `gemini-embedding-2` é recusado pelo cliente |
+| `GEMINI_DIMENSAO_EMBEDDING` | Não | `768` (inteiro positivo) | Dimensão dos vetores; mudar exige reindexar |
+| `RAG_TOP_K` | Não | `5` (inteiro positivo) | Máximo de movimentos recuperados para o contexto |
+| `RAG_LOTE_INDEXACAO` | Não | `20` (inteiro positivo) | Movimentos por **lote** de indexação (máximo efetivo de 100). Um clique em "Atualizar índice" repete os lotes até zerar ou até 120 s (`ORCAMENTO_ATUALIZACAO_SEGUNDOS`); lote maior = menos chamadas, mesmos tokens |
 | `MAX_PDF_UPLOAD_SIZE_MB` | Não | `10` (inteiro; inválido impede a inicialização) | Limite do PDF |
 | `GUNICORN_TIMEOUT` | Não | `420` | `start.sh` |
 | `WEB_CONCURRENCY` | Não | `1` | Número de workers (`start.sh`) |
 | `WEB_THREADS` | Não | `4` | Threads por worker (`start.sh`, Gunicorn `gthread`) |
 | `PORT` | (Render define) | `8000` se ausente | Porta do Gunicorn |
 
-A **Gemini API Key não é uma variável de ambiente**: é digitada na tela a cada processamento.
+A **Gemini API Key não é uma variável de ambiente**: é digitada na tela a cada processamento, consulta ou atualização do índice. As quatro configurações de embeddings/RAG são lidas como texto e validadas no ponto de uso, sem impedir a inicialização do Django.
 
 ## 2. Executar localmente
 
@@ -64,14 +68,58 @@ python manage.py runserver 127.0.0.1:8000
 | Checagem de produção | `DJANGO_DEBUG=False python manage.py check --deploy` | Hoje aponta W004 (HSTS) e W008 (redirecionamento HTTPS), delegados ao Render |
 | Espaços em branco | `git diff --check` | |
 | Expirar análises vencidas | `python manage.py expirar_analises` | Idempotente; no ambiente explicitamente autorizado |
+| Carregar demonstração fictícia | `python manage.py carregar_demonstracao --simular` | Catálogo padrão de 200 notas; confira o destino antes de confirmar (procedimento abaixo) |
 | Coletar estáticos (produção) | `python manage.py collectstatic --noinput` | Já está no `build.sh` |
 
 `makemigrations --check` pode consultar o histórico do banco padrão; por isso o host fictício acima.
 Não use `--keepdb` ou `--noinput` para reutilizar ou excluir um banco de teste sem conferir o destino.
 
+`carregar_demonstracao` recusa a carga sem `--confirmar`; em host remoto exige **também** `--permitir-remoto`. Essa opção não substitui autorização humana: confira o destino e use só o ambiente de demonstração autorizado, nunca produção por engano. O comando não usa Gemini nem preenche o índice; depois, "Atualizar índice" requer chave e consome a cota da API.
+
+### Carga de demonstração (200 notas)
+
+Carga **fictícia, determinística e idempotente**, com produtos e fornecedores rurais.
+Reaproveita as primeiras 24 notas da carga antiga; repetir não duplica nem altera notas
+existentes. `--quantidade N` seleciona de 1 a 500 notas; o padrão é 200.
+Cada nota é transacional: se uma falhar, as anteriores permanecem e repetir completa as faltantes.
+Parcelas novas vencidas até 15/11/2026 recebem baixas determinísticas (cerca de 70%),
+somente na criação e nunca com data futura; as 24 antigas não recebem baixa.
+
+**Pré-requisito:** todas as migrations já aplicadas pelo responsável no banco correto.
+Na homologação autorizada, confira o banco e simule antes de gravar:
+
+```bash
+python manage.py carregar_demonstracao --simular
+python manage.py carregar_demonstracao --confirmar --permitir-remoto
+```
+
+Na **produção**, após as migrations e durante o deploy, execute manualmente
+`./carregar_demonstracao_producao.sh` na raiz, com o ambiente Python ativo.
+Ele pede as credenciais sem gravá-las em disco, recusa o destino da homologação,
+aborta se houver qualquer migration pendente, simula e exige digitar `PRODUCAO`.
+Não aplica migrations e **não entra em `build.sh`/`start.sh`**.
+
+**A carga é permanente no banco: movimentos financeiros não podem ser excluídos.**
+O script não configura embeddings; a indexação continua sendo uma ação separada.
+
 ## 4. Migrations
 
-Estado: `cadastros` 0001–0003, `documentos` 0001–0002, `financeiro` 0001–0004 (nove migrations).
+Migrations versionadas: `cadastros` 0001–0003, `documentos` 0001–0002, `financeiro` 0001–0008 e `consulta` 0001–0002. Para o RAG, `financeiro/0007` cria os itens e `0008` habilita RLS; `consulta/0001` cria os embeddings e `0002` habilita RLS. Sua aplicação é **manual em cada ambiente (PT-06)**, seguindo o processo abaixo; não se presume aplicação em QA/PROD.
+
+**Ordem obrigatória da N3:** aplicar as migrations aditivas antes do deploy da
+`main`: o código novo depende de `itens_notas_fiscais` e `embeddings_movimentos`;
+sem elas, o detalhe da conta e a confirmação de toda nota falham.
+
+**Roteiro de produção: `./migrar_producao.sh`** (raiz, manual, nunca no `build.sh`/`start.sh`).
+Rode antes do deploy, no commit que será publicado, com o ambiente Python ativo:
+
+1. Mostra o commit local e **aborta** se houver alteração local em arquivos de migrations.
+2. Pede as credenciais do banco de produção sem gravá-las em disco (a senha não aparece) e **recusa** destino igual ao do `.env` (homologação).
+3. Lista as migrations pendentes e **aborta** se alguma não estiver na lista aprovada do script: `financeiro` 0006 a 0008 e `consulta` 0001 e 0002, todas aditivas (colunas `NULL`, tabelas novas e RLS). Banco mais atrasado que a N3, ou migration nova, exige revisão do responsável.
+4. Mostra o plano e exige digitar `PRODUCAO`; só então roda `migrate`.
+5. Confere `migrate --check` e se `itens_notas_fiscais` e `embeddings_movimentos` existem com RLS ligado. Rodar de novo é seguro: sem pendências, só repete a conferência.
+
+Sequência da N3 em produção: backup/recuperação preparados → `./migrar_producao.sh` → deploy da `main` → (se for o caso) `./carregar_demonstracao_producao.sh` → "Atualizar índice" na tela Consultar. O script foi exercitado só contra um PostgreSQL local descartável (aplicar, repetir, cancelar, pendência fora da lista, migration local não versionada e destino igual ao `.env`); **não foi executado em produção**, e a recuperação do banco é responsabilidade humana. Para uma migration futura, inclua-a na lista aprovada em uma tarefa revisada.
 
 Processo (DQ-04, PT-06):
 
@@ -83,6 +131,14 @@ Processo (DQ-04, PT-06):
 6. **Não** adicionar `migrate` ao `build.sh`/`start.sh`.
 
 Migrations com gatilho ou SQL (`financeiro/0002`) têm reversão própria; a `cadastros/0003` (carga) **não apaga** nada ao reverter.
+
+**Índice e conexão:** "Atualizar índice" usa uma trava consultiva de sessão do
+PostgreSQL (`pg_try_advisory_lock`), mantida durante todos os lotes e liberada ao
+terminar (ou ao fechar a conexão). Use conexão de sessão, como o **Session Pooler
+do Supabase**, não o **Transaction Pooler**. Uma segunda atualização recebe
+`indice_ocupado` e não chama o Gemini. O orçamento de 120 s é conferido entre
+lotes; um lote em curso pode terminar depois dele. O prazo do navegador inclui
+esse lote e folga; seu vencimento não comprova que o servidor parou.
 
 ## 5. Ambientes
 
@@ -113,7 +169,7 @@ flowchart LR
 
 1. A URL responde, com HTTPS; `DEBUG=False`; credenciais próprias do ambiente.
 2. O rodapé mostra o SHA igual ao do commit publicado.
-3. Migrations aplicadas no banco do ambiente (inclusive `financeiro/0004`).
+3. Migrations aplicadas no banco do ambiente (inclusive `financeiro/0007` e `0008`, `consulta/0001` e `0002`); conferir plano e evidência por ambiente.
 4. Login, envio de PDF fictício, conferência, confirmação e conta manual funcionam.
 5. HSTS/redirecionamento HTTPS efetivos (W004/W008) e Data API do Supabase **desativada** (ou RLS habilitada).
 6. O health check do Render aponta para `/saude/`. Se ele falhar com 400, o host da checagem não está em `DJANGO_ALLOWED_HOSTS`. Com 503, o banco está fora do ar (por exemplo, projeto do Supabase pausado).
@@ -135,7 +191,7 @@ flowchart LR
 
 ## 9. Fluxo Git (resumo)
 
-Referência oficial: [`ContextoFluxoGit.md`](../../ContextoFluxoGit.md).
+Resumo do fluxo adotado pela equipe. O documento `ContextoFluxoGit.md` foi removido em 29/11/2026 (histórico no Git: `git show cba8512^:ContextoFluxoGit.md`).
 
 - Branches de tarefa: `feature/*`, `fix/*`, `docs/*`, `refactor/*`, `test/*`, `chore/*` — criadas a partir de `develop` atualizada.
 - `develop` (integração/homologação) e `main` (produção): **ninguém desenvolve nem faz push direto**; tudo entra por **Pull Request** com revisão e testes.

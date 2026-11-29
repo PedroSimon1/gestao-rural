@@ -17,7 +17,7 @@ def nova_sessao():
 
 
 def resultado_da_nota(valor="150.00"):
-    """JSON final no formato de montar_resultado (ContextoProjeto 17.3)."""
+    """JSON final no formato de montar_resultado (docs/documentacao/07)."""
     return {
         "fornecedor": {"razao_social": "Fornecedor Teste Ltda", "nome_fantasia": None, "cnpj": CNPJ},
         "faturado": {"nome": "Produtor Teste", "cpf": CPF},

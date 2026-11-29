@@ -1,5 +1,7 @@
 # ADR-002 — Privacidade e dados pessoais (RASCUNHO)
 
+> **Nota de 29/11/2026:** `ContextoProjeto.md` e `ContextoFluxoGit.md` foram removidos da árvore. As referências a eles neste documento são históricas (conteúdo no histórico do Git); veja a seção 15 do [índice documental](../INDICE.md).
+
 > **Estado: PROPOSTA — NÃO APROVADA.** Este arquivo registra o que o código
 > faz hoje com dados pessoais e as decisões que a equipe ainda precisa tomar
 > (achado B-03 da [auditoria de 24/11/2026](../auditoria/Auditoria-2026-11-24.md)).
@@ -44,5 +46,5 @@
 ## 4. Consequências da aprovação
 
 Cada decisão aprovada vira tarefa própria (aviso na tela, política de retenção, migration de criptografia ou anonimização) e atualiza este ADR, o
-[`ContextoProjeto.md`](../../ContextoProjeto.md) e o README. Até lá, o projeto
+`ContextoProjeto.md` e o README. Até lá, o projeto
 continua operando como descrito na seção 2.

@@ -1,5 +1,7 @@
 # LEIA-ME — Integração da Documentação
 
+> **Nota de 29/11/2026:** `ContextoProjeto.md` e `ContextoFluxoGit.md` foram removidos da árvore. As referências a eles neste documento são históricas (conteúdo no histórico do Git); veja a seção 15 do [índice documental](../INDICE.md).
+
 Guia rápido para Pedro Simon, Gustavo Lopes e agentes de IA (Claude Code, ChatGPT Codex e outros): como usar e manter a documentação do Gestão Rural durante a N2 Etapa 2.
 
 ---
@@ -8,12 +10,12 @@ Guia rápido para Pedro Simon, Gustavo Lopes e agentes de IA (Claude Code, ChatG
 
 | Documento                                                                          | Use quando precisar…                                                       |
 | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| [`ContextoProjeto.md`](../../ContextoProjeto.md)                                   | saber o que o sistema **faz hoje**, como está montado e o que falta        |
+| `ContextoProjeto.md`                                   | saber o que o sistema **faz hoje**, como está montado e o que falta        |
 | [`docs/INDICE.md`](../INDICE.md)                                                   | encontrar qualquer documento e saber se ele é oficial, atual ou histórico  |
 | [`docs/requisitos/matriz-n2-etapa2.md`](../requisitos/matriz-n2-etapa2.md)         | saber exatamente o que o professor pediu e a situação de cada item         |
 | [`docs/arquitetura/ADR-001-supabase.md`](../arquitetura/ADR-001-supabase.md)       | entender a decisão Supabase e o que ela implica                            |
 | [`Plano_Organizacao_Documental_…md`](Plano_Organizacao_Documental_Gestao_Rural_N2_Etapa2.md) | conhecer as regras de manutenção e as pendências desta fase      |
-| [`ContextoFluxoGit.md`](../../ContextoFluxoGit.md)                                 | criar branches, commitar, abrir PR, homologar, publicar, fazer hotfix      |
+| `ContextoFluxoGit.md`                                 | criar branches, commitar, abrir PR, homologar, publicar, fazer hotfix      |
 
 **Para agentes de IA:** leia primeiro o `ContextoProjeto.md`, depois a matriz e as regras para IA do `ContextoFluxoGit.md` (seção 13). Não trate itens PLANEJADO ou REQUISITO como existentes. Confirme no código antes de afirmar qualquer comportamento.
 
@@ -86,7 +88,7 @@ Checklist:
 
 ## 8. Fluxo Git acordado
 
-**Fluxo oficial:** o fluxo vigente e completo está em [`ContextoFluxoGit.md`](../../ContextoFluxoGit.md) (v1.0, 24/10/2026). Resumo:
+**Fluxo oficial:** o fluxo vigente e completo está em `ContextoFluxoGit.md` (v1.0, 24/10/2026). Resumo:
 
 ```text
 feature/* · fix/* · docs/* · refactor/* · test/* · chore/*  ──PR──▶  develop  ──PR (homologado)──▶  main
@@ -139,7 +141,7 @@ No `.env.example` entram só os **nomes** das variáveis, nunca os valores.
 
 | Item                                              | Onde acompanhar                                                        |
 | ------------------------------------------------- | ---------------------------------------------------------------------- |
-| Revisão do [`ContextoFluxoGit.md`](../../ContextoFluxoGit.md) e proteção de `main`/`develop` | [plano](Plano_Organizacao_Documental_Gestao_Rural_N2_Etapa2.md), ORG-2 |
+| Revisão do `ContextoFluxoGit.md` e proteção de `main`/`develop` | [plano](Plano_Organizacao_Documental_Gestao_Rural_N2_Etapa2.md), ORG-2 |
 | Organização das tarefas no Jira `GR` (**depois da consolidação documental**) | plano, ORG-3                                  |
 | Q-01 e Q-02 **decididas pela equipe** em 24/10/2026: prioridade ao fluxo da nota fiscal e aos cadastros necessários (os demais requisitos oficiais continuam não atendidos, sem dispensa do professor) e confirmação manual com revalidação no backend antes da gravação. Falta acordar o contrato de implementação | [matriz](../requisitos/matriz-n2-etapa2.md), seção 8.1; [plano de responsabilidades](Plano_Responsabilidades_N2_Etapa2.md), seções 1, 4 e 5 |
 | Canal de entrega do `Readme.txt` (Q-07)           | matriz, seção 8                                                         |

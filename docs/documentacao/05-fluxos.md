@@ -19,7 +19,7 @@ flowchart TD
     F -->|"COMMIT"| G["Sucesso<br/>análise CONFIRMADA, dados apagados"]
     F -->|"erro de validação"| E
     D -->|"Cancelar"| H["Análise CANCELADA, dados apagados"]
-    C -->|"30 min / logout / novo login"| I["EXPIRADA ou CANCELADA"]
+    C -->|"prazo vencido (30 min renováveis, teto 3 h) / logout / novo login"| I["EXPIRADA ou CANCELADA"]
 ```
 
 ## 2. Autenticação (`usuarios/`)
@@ -37,7 +37,7 @@ POST /logout/          → cancela as análises pendentes da sessão, session.fl
 
 - A comparação é em **tempo constante** e sem curto-circuito (`&`).
 - Sem `DEMO_LOGIN`/`DEMO_PASSWORD`, **nem uma sessão antiga** libera o acesso.
-- Erro de banco no login/logout **não impede** a operação (as análises que sobrarem expiram em 30 minutos).
+- Erro de banco no login/logout **não impede** a operação (as análises que sobrarem vencem no prazo vigente: 30 minutos renováveis ao salvar correções, até 3 horas da criação).
 - Não há revogação no servidor: uma cópia do cookie feita antes do logout continua autenticando até expirar (8 horas, `SESSION_COOKIE_AGE`).
 
 ## 3. Processamento do PDF
@@ -97,10 +97,10 @@ Pontos importantes:
 ```mermaid
 stateDiagram-v2
     [*] --> PENDENTE: criar_analise
-    PENDENTE --> PENDENTE: registrar_correcoes (versão +1; não renova prazo)
+    PENDENTE --> PENDENTE: registrar_correcoes (versão +1; renova 30 min, teto 3 h da criação)
     PENDENTE --> CONFIRMADA: confirmar_analise (COMMIT do lançamento)
     PENDENTE --> CANCELADA: cancelar / logout / novo login
-    PENDENTE --> EXPIRADA: passou de 30 minutos
+    PENDENTE --> EXPIRADA: venceu expira_em (máximo 3 h da criação)
     CONFIRMADA --> [*]
     CANCELADA --> [*]
     EXPIRADA --> [*]
@@ -156,6 +156,7 @@ sequenceDiagram
     participant R as resolver_partes (F-4)
     participant M as registrar_movimento
     participant I as registrar_identidade_fiscal (F-1)
+    participant T as registrar_itens_nota
     U->>V: POST (versao_correcoes, decisões, "Confirmar")
     V->>V: só campos do formulário
     V->>L: SolicitacaoLancamento
@@ -166,6 +167,7 @@ sequenceDiagram
     C->>R: cria/reativa/atribui/regulariza conforme as decisões
     C->>M: APAGAR + NOTA_FISCAL + classificação principal + parcelas
     C->>I: grava NotaFiscalLancada
+    C->>T: grava itens vinculados à nota fiscal
     C->>C: marca CONFIRMADA e apaga dados
     C-->>V: LancamentoNota (depois do COMMIT)
     V-->>U: "Lançamento realizado com sucesso"
@@ -200,9 +202,30 @@ flowchart TD
 ## 8. Consulta de contas
 
 `GET /financeiro/contas/` abre **vazia**. `modo=todos` lista os `CONFIRMADO`; `modo=buscar` aplica filtros combinados
-(tipo, origem, situação do lançamento, contraparte, classificação, por página 10/30/100). Ordem fixa do mais recente ao mais antigo;
+(tipo, origem, situação do lançamento, contraparte, classificação, pagamento, por página 10/30/100). Ordem fixa do mais recente ao mais antigo;
 página fora do intervalo vira a mais próxima. `GET /financeiro/contas/{id}/` mostra o detalhe (classificações com a principal primeiro e todas as parcelas).
 Os filtros incluem cadastros **inativos** para preservar o histórico. Falha de banco: 503 com mensagem.
+
+### Baixa de parcela (D1)
+
+No detalhe da conta, o usuário informa a data e envia
+`POST /financeiro/contas/parcelas/{id}/pagamento/` (`parcela_pagamento`, login e CSRF).
+`acao=registrar` chama `financeiro.pagamentos.registrar_pagamento`: valida data
+não futura, bloqueia a parcela, exige parcela ATIVA de movimento CONFIRMADO e
+ausência de baixa; grava só `pago_em`. `acao=desfazer` chama `desfazer_pagamento`,
+que exige baixa existente e limpa a data. Sucesso redireciona ao detalhe;
+erro de validação reapresenta o detalhe com mensagem (400); parcela inexistente
+recebe 404. Não há pagamento parcial nem histórico de baixas.
+
+### 8.1 Consulta em linguagem natural (RAG, N3)
+
+`/consulta/` (login exigido). O usuário digita a pergunta (até 500 caracteres), escolhe a forma de busca e informa a Gemini API Key; o servidor segue três passos e nunca guarda a chave:
+
+1. **Recuperar** até `RAG_TOP_K` contas: na busca simples, por palavras (fornecedor, itens, classificações, nota); na semântica, pelo cosseno entre o embedding da pergunta e os do índice (`EmbeddingMovimento`).
+2. **Injetar** o contexto no prompt: os dados das contas relidos do banco, sem CPF/CNPJ, delimitados em `<dados>`.
+3. **Gerar** a resposta com o Gemini (`AgenteRag`); a tela mostra a resposta formatada e as contas consultadas como fontes.
+
+A busca semântica só vê as contas **indexadas**: "Atualizar índice" indexa as pendentes em lotes (`RAG_LOTE_INDEXACAO`), repetindo-os até zerar, atingir o orçamento de 120 s ou um lote não reduzir as pendências. Com JavaScript, perguntas e atualização do índice vão por `fetch` e a página não recarrega: cada pergunta entra como uma aba no topo do histórico (só na memória da página). Sem JavaScript, o formulário recarrega a página com a última resposta. Detalhes em [08](08-interface-e-rotas.md) e [09](09-seguranca-e-privacidade.md).
 
 ## 9. Manutenção de cadastros
 
@@ -223,4 +246,4 @@ Os filtros incluem cadastros **inativos** para preservar o histórico. Falha de 
 
 Mensagens ao usuário são **fixas, em português, por código de erro**, sem valores, documentos, traceback nem detalhes de infraestrutura.
 Ao criar um novo erro: defina um **código estável** no serviço, e traduza para a mensagem na view/tabela (`MENSAGENS` em
-`documentos/views_confirmacao.py`, `SUGESTOES_ERRO` em `documentos/views.py`, `MENSAGENS` em `documentos/analises.py`).
+`documentos/mensagens_conferencia.py`, `SUGESTOES_ERRO` em `documentos/views.py`, `MENSAGENS` em `documentos/analises.py`).

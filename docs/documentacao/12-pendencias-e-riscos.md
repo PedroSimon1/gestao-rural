@@ -15,38 +15,39 @@ e nas auditorias (GR-16, de 27/10/2026, e de 24/11/2026 — [`docs/auditoria/Aud
 | Notas fora de NF-e 55 / NFC-e 65, ou com emitente CPF | Bloqueadas no fluxo fiscal | Decisão T-06 / DQ-17 até nova decisão |
 | Ordenação por coluna em Contas | Não | UI-04 parcial |
 | Ingestão por e-mail, amortização, quitação fracionada, saldo, painel, alertas, conciliação, autenticação real | Fora do escopo atual | Planejado pelo cliente (RF-17) |
-| Data de emissão da nota | **Não é gravada** no movimento | O modelo não tem esse campo; só vive na análise enquanto pendente |
+| Itens de notas anteriores ao RAG | Sem recuperação retroativa | Itens são persistidos nos novos lançamentos; o PDF antigo não é guardado, portanto não há fonte para recompor os itens |
 
 ## 2. Decisões e dúvidas em aberto
 
 | ID | Dúvida | Quem decide | Situação |
 | --- | --- | --- | --- |
 | Q-01 | As telas CRUD completas de **todas** as funcionalidades "Manter/Registrar" são obrigatórias? | Professor / interpretação da equipe | Equipe priorizou o fluxo da nota e implementou os cadastros; **sem resposta do professor** |
-| Q-05 | Quais categorias valem? Como o Enum do Classificador corresponde ao cadastro? O cliente usa Insumos/Operacionais (DESPESA) e Venda produção (RECEITA); o código só tem 2 categorias de DESPESA | Equipe | Lista de categorias **não aprovada**; `codigo` espelha o Enum |
+| Q-05 | Quais categorias de negócio valem? O cliente usa Insumos/Operacionais (DESPESA) e Venda produção (RECEITA); a carga inicial traz 2 categorias de DESPESA | Equipe | Lista de negócio **não aprovada**; tecnicamente o Classificador recebe as categorias de DESPESA ativas do banco, sem exigir alteração de Enum para novos códigos |
 | Q-06 | O Classificador deve devolver mais de uma classificação por nota? | Equipe | Sem decisão |
 | Q-07 / Q-08 | Canal e chave de LLM do `Readme.txt` de entrega | Equipe/professor | Humano |
 | Q-09 | O "código da última atualização" é o hash completo, curto, tag? | Equipe/professor | Hoje: SHA completo de `RENDER_GIT_COMMIT` |
 | Q-10 | Contas a receber entram no fluxo automático? | Equipe | Não, hoje |
 | PT-05 | DEV/QA compartilhado ou DEV local obrigatório? | Equipe | O ADR admite compartilhado coordenado; não alterar silenciosamente |
 | — | Uso de pessoa **incompleta** em movimentos financeiros (DQ-05) | Equipe | Hoje: **bloqueado** até regularizar |
-| — | Retenção/LGPD: CPF/CNPJ em texto simples, envio do PDF ao Gemini | Equipe | Sem ADR/aviso (B-03) |
+| — | Retenção/LGPD: CPF/CNPJ em texto simples, envio do PDF e do contexto RAG ao Gemini | Equipe | ADR-002 segue como proposta; a tela Consultar **não tem aviso de privacidade** (retirado a pedido, por não ser exigido pela atividade) |
 | — | Cancelamento de movimento e estorno com histórico | Equipe | Sem contrato aprovado (a baixa simples de parcela foi aprovada e feita: D1) |
+| ADR-003 | Decisões de RAG simples/semântico, índice e itens | Equipe (Gustavo Lopes) | Implementação existe; [ADR-003](../arquitetura/ADR-003-rag-consulta.md) ainda **sem aprovação formal** |
 
 ## 3. Achados da auditoria de 24/11/2026
 
-Severidade: **A** = tratar antes de publicar/entregar; **M** = importante; **B** = melhoria.
+Severidade: **A** = tratar antes de publicar/entregar; **M** = importante; **B** = melhoria. As referências "39.x" e "seção 44" abaixo apontam para o `ContextoProjeto.md`, **removido em 29/11/2026** (histórico: `git show cba8512^:ContextoProjeto.md`).
 
 | ID | Sev. | Achado | Ação recomendada | Estado |
 | --- | --- | --- | --- | --- |
 | A-01 | A | `Django==6.1.1` sem as correções de segurança 6.1.2 e 6.1.3 | Atualizar para 6.1.3, rodar a suíte, publicar | **`requirements.txt` já está em 6.1.3** e a suíte passou localmente; **falta publicar** (`develop` → `main`) e confirmar a versão instalada no Render |
-| M-01 | M | Login sem limite de tentativas; sessão de 14 dias; login compartilhado | Definir `SESSION_COOKIE_AGE` (ex.: 8 h) e limitar tentativas por IP/janela; exigir senha longa | **Corrigido no código** (`ContextoProjeto.md` 39.2): sessão de 8 h, limite por origem/global, aviso de senha curta; falta publicar e conferir o IP real no Render |
+| M-01 | M | Login sem limite de tentativas; sessão de 14 dias; login compartilhado | Definir `SESSION_COOKIE_AGE` (ex.: 8 h) e limitar tentativas por IP/janela; exigir senha longa | **Corrigido no código** (registro 39.2): sessão de 8 h, limite por origem/global, aviso de senha curta; falta publicar e conferir o IP real no Render |
 | M-02 | M | HSTS e redirecionamento HTTPS não estão no código | Verificar na URL publicada e registrar a evidência | Aberto (humano) |
-| M-03 | M | `cadastros/views*.py` só tratam `ValidationError`/`IntegrityError`; sem `404.html`/`500.html` | Decorador equivalente ao `_erros_de_banco` do financeiro + templates de erro em português | **Corrigido no código** (`ContextoProjeto.md` 39.1); falta publicar |
-| M-04 | M | Um worker síncrono com chamadas de minutos | `WEB_CONCURRENCY` ≥ 2 no Render ou workers com threads; documentar o limite | **Mitigado no código** (`start.sh` com `gthread` e 4 threads, `ContextoProjeto.md` seção 44); falta publicar e validar sob carga |
+| M-03 | M | `cadastros/views*.py` só tratam `ValidationError`/`IntegrityError`; sem `404.html`/`500.html` | Decorador equivalente ao `_erros_de_banco` do financeiro + templates de erro em português | **Corrigido no código** (registro 39.1); falta publicar |
+| M-04 | M | Um worker síncrono com chamadas de minutos | `WEB_CONCURRENCY` ≥ 2 no Render ou workers com threads; documentar o limite | **Mitigado no código** (`start.sh` com `gthread` e 4 threads, registro da seção 44); falta publicar e validar sob carga |
 | M-05 | M | F-6 e GR-39/49 abertas | Fechar com o responsável pelos serviços; agendar `expirar_analises` | Aberto |
 | M-06 | M | Sem RLS nas migrations; depende de a Data API do Supabase estar desativada | Conferir QA/PROD e registrar evidência; por precaução, habilitar RLS sem políticas | **Migration criada** (`financeiro/0005_habilitar_rls`, 39.6) e **aplicada na homologação** (39.7); falta produção e conferir a Data API (ação humana) |
 | B-01 | B | Documentação defasada (ver seção 5) | Corrigir | Parcial |
-| B-02 | B | Sem CI e sem cobertura | Workflow com serviço PostgreSQL rodando `check`, `makemigrations --check` e `test`; avaliar `ruff` | **Workflow criado** (39.3) e **passou no GitHub** (39.3.1, confirmado pelo usuário); sem cobertura nem `ruff` |
+| B-02 | B | Sem CI e sem cobertura | Workflow com PostgreSQL, verificações, testes e lint | **Workflow criado** (39.3) e **passou no GitHub** (39.3.1, confirmado pelo usuário); hoje inclui `ruff check .` e `pip-audit`; sem cobertura medida |
 | B-03 | B | Dados pessoais e envio a terceiro sem aviso/registro | ADR ou README com a decisão de privacidade | **Rascunho** em [ADR-002](../arquitetura/ADR-002-privacidade-dados-pessoais.md) (proposta; decisões abertas para a equipe) |
 | B-04 | B | Limpeza das análises sem agendamento | Executar `expirar_analises` periodicamente (proposta: a cada 5 min) | Aberto (GR-50): o comando já existe; falta agendar no Render (humano) |
 | B-05 | B | `requirements.txt` sem hashes; sem `LOGGING`; sem CSP; `media/` e `uploads/` locais vazios; comentário obsoleto em `settings.py` ("MVP da N2 - Etapa 1 sem banco…") | Limpeza e endurecimento | **Parcial** (39.4): `LOGGING`, comentário e quebra de linha final corrigidos; faltam hashes e CSP |
@@ -55,11 +56,12 @@ Severidade: **A** = tratar antes de publicar/entregar; **M** = importante; **B**
 
 Nenhuma destas foi verificada pelas auditorias:
 
-- Estado das migrations em QA/PROD (inclusive `financeiro/0004`).
+- Estado das migrations em QA/PROD, incluindo `financeiro/0007` e `0008`, `consulta/0001` e `0002` (aplicação manual por ambiente, PT-06).
 - SHA publicado × rodapé; URL pública e HTTPS.
 - Teste em navegador; teste com **Gemini real** e PDFs reais.
 - Canal restrito do `Readme.txt` e envio ao Classroom.
 - Configuração de proteção das branches `main` e `develop` no GitHub.
+- **N3:** carga das 200 notas fictícias em produção (`carregar_demonstracao_producao.sh`), "Atualizar índice" no ambiente da apresentação e teste do RAG com **chave Gemini real** (qualidade das respostas, nomes de modelo e cota, sobretudo em plano gratuito). A tela foi exercitada só com o Gemini simulado. O roteiro de migrations de produção existe (`migrar_producao.sh`), mas ainda precisa ser executado pelo responsável, antes do deploy da `main`.
 
 > **Implementado, integrado, validado localmente, homologado e publicado continuam sendo estados distintos.**
 
@@ -67,17 +69,12 @@ Nenhuma destas foi verificada pelas auditorias:
 
 | Onde | Problema |
 | --- | --- |
-| `ContextoProjeto.md`, seções 5 a 7 e 28 | Ainda marcam RF-08 a RF-14 e RN-01 a RN-07 como "não implementado" e listam "implementar toda a Etapa 2" como crítico; esta pasta ([03](03-requisitos.md), [04](04-regras-de-negocio.md)) traz a situação atual |
-| `ContextoProjeto.md`, seção 15.1 | Dizem que o estado da Etapa 1 "é o estado da `main`"; `main` já recebeu a `develop` (PR #58) |
-| `ContextoProjeto.md`, seção 17.3 | O JSON de exemplo é o **v1 antigo** (sem `faturado.cnpj` e com 2 validações); o v1 atual tem 3 validações e o v2 tem `documento_fiscal` ([07](07-agents-e-contratos.md)) |
-| `ContextoProjeto.md`, seção 18.5 | Diz que classificação inconclusiva "vira erro na tela, sem JSON"; **hoje preserva a extração** |
-| `ContextoProjeto.md` | Numeração fora de ordem (seção 35 antes de 34.16–34.25; 36 e 37 ao final) |
+| `ContextoProjeto.md` | **Removido em 29/11/2026.** Ele marcava RF-08 a RF-14 e RN-01 a RN-07 como "não implementado", trazia o JSON v1 antigo (2 validações; o v1 atual tem 3 e o v2 tem `documento_fiscal`, ver [07](07-agents-e-contratos.md)) e dizia que classificação inconclusiva "vira erro na tela" (hoje preserva a extração). A situação atual está em [03](03-requisitos.md), [04](04-regras-de-negocio.md) e [07](07-agents-e-contratos.md) |
 | `docs/arquitetura/ADR-001-supabase.md` | Contexto e implementação ainda falam em `DATABASES = {}` e em GR-33 "não integrada" |
 | `docs/requisitos/matriz-n2-etapa2.md` | Nota de 25/10 "não integrada" e referências a `f7786e8`/`aaa80cc` |
-| `README.md` e GR-16 | Citam `aaa80cc` e dizem que `origin/main` está em `f7786e8`; o prazo "27/10/2026" já passou |
+| GR-16 | Referências a `aaa80cc` e `f7786e8` são históricas; o README identifica o prazo de 27/10/2026 como encerrado |
 | `config/test_sem_banco.py` | Nome da Etapa 1; hoje testa garantias estruturais com banco |
-| `settings.py` (comentário de `INSTALLED_APPS`) | Fala em "sem banco de dados, sem admin, auth…" |
-| `VERSAO_SCHEMA` (Agents) | Constantes sem uso e comentário "ver 34.7" |
+| `VERSAO_SCHEMA` (Agents) | Constantes sem uso; não confundir com os contratos vigentes descritos em [07](07-agents-e-contratos.md) |
 
 ## 6. Riscos técnicos para quem implementa
 
@@ -91,4 +88,11 @@ Nenhuma destas foi verificada pelas auditorias:
 | Confiar na tela | A tela pode ser adulterada | Revalide no serviço (como `conferir_nota` e `registrar_movimento` fazem) |
 | Vazar dado sensível em erro/log | Mensagens com valores/documentos | Código estável + mensagem fixa |
 | Banco compartilhado | QA é compartilhado e coordenado | Nunca rode testes destrutivos, migrations ou SQL contra QA/PROD sem autorização |
-| 1 worker | PDF de minutos bloqueia o serviço | Considere o impacto antes de adicionar trabalho síncrono pesado |
+| Esgotamento das threads | O padrão é 1 worker `gthread` com 4 threads; um PDF longo ocupa uma, mas 4 PDFs simultâneos fazem o restante esperar | Dimensionar concorrência e conexões antes de adicionar trabalho síncrono pesado |
+| Agregações com top-k | Só até `RAG_TOP_K` movimentos entram no contexto; totais por mês/ano podem ficar imprecisos | Não tratar a resposta como relatório exaustivo nem como total contábil do banco |
+| Escala do índice JSON | Cosseno em Python percorre os vetores; escolha adequada apenas até poucos milhares, sem benchmark de capacidade aqui | Revisitar a decisão se passar de alguns milhares de vetores ou ~1 s por consulta (ADR-003) |
+| Índice parcial/desatualizado | Atualização é explícita; contas sem vetor ficam fora da busca semântica | Acompanhar a tela: lotes param ao zerar, atingir o orçamento de 120 s ou não reduzir pendências; um lote em curso pode ultrapassar o orçamento. Se restar trabalho, atualizar novamente |
+| Cota do Gemini | Consulta gera resposta; modo semântico também gera embedding da pergunta, e indexação envia lotes | Planejar a demonstração e a atualização do índice considerando a cota; erros de limite não significam consulta concluída |
+| Chave e histórico só no navegador | A chave e o histórico da tela Consultar vivem no DOM da página; o histórico não é salvo | Não prometa histórico persistente; recarregar apaga tudo (ADR-003 D-2, ainda proposta) |
+| Pergunta é conteúdo não confiável | O texto digitado entra no prompt (fora do bloco `<dados>`) e o contexto vem de PDFs e do banco | Mantenha a instrução de sistema e a delimitação; não ligue ferramentas ou ações ao resultado do RAG |
+| Duas atualizações simultâneas do índice | **Mitigado no código**: trava consultiva de sessão do PostgreSQL durante a atualização; a segunda recebe `indice_ocupado`, sem chamar o Gemini (M-01 da auditoria de 29/11/2026) | Manter conexão de sessão (Session Pooler, não Transaction Pooler); aguardar terminar antes de tentar novamente |
