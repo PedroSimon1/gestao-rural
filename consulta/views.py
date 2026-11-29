@@ -6,9 +6,14 @@ from usuarios.demo import demo_login_required
 
 from .forms import ConsultaForm, IndiceForm
 from .servico import (
-    MODOS, ConsultaError, atualizar_indice_com_chave, consultar, descrever_atualizacao,
+    MODO_SIMPLES, MODOS, ConsultaError, atualizar_indice_com_chave, consultar, descrever_atualizacao,
     situacao_do_indice,
 )
+
+# Com este cabeçalho, o script da tela (consulta.js) recebe só um pedaço de HTML, sem recarregar a página;
+# o cabeçalho de volta diz qual pedaço veio: "turno", "erro" ou "indice". Sem ele, a página inteira.
+PEDIDO_DE_FRAGMENTO = "X-Consulta-Fragmento"
+TIPO_DO_FRAGMENTO = "X-Consulta-Resultado"
 
 
 def _retirar_chave(form):
@@ -19,9 +24,22 @@ def _retirar_chave(form):
     return chave
 
 
+def _mensagens(form):
+    return " ".join(mensagem for erros in form.errors.values() for mensagem in erros)
+
+
+def _quer_fragmento(request):
+    return request.headers.get(PEDIDO_DE_FRAGMENTO) == "1"
+
+
+def _fragmento(request, template, contexto, tipo):
+    resposta = render(request, template, contexto)
+    resposta[TIPO_DO_FRAGMENTO] = tipo
+    return resposta
+
+
 def _pagina(request, contexto):
     contexto.setdefault("form", ConsultaForm())
-    contexto.setdefault("indice_form", IndiceForm())
     contexto.setdefault("indice", situacao_do_indice())
     return render(request, "consulta/consulta.html", contexto)
 
@@ -44,6 +62,16 @@ def consulta(request):
                 contexto["erro"] = exc.mensagem
             else:
                 contexto["modo_rotulo"] = MODOS[contexto["resposta"].modo].rotulo
+        if _quer_fragmento(request):
+            if contexto["resposta"] is not None:
+                return _fragmento(request, "consulta/_turno.html", {
+                    "resposta": contexto["resposta"], "modo_rotulo": contexto["modo_rotulo"],
+                }, "turno")
+            if contexto["erro"]:
+                erro = {"titulo": "A consulta não foi concluída", "texto": contexto["erro"]}
+            else:
+                erro = {"titulo": "Confira os campos", "texto": _mensagens(form)}
+            return _fragmento(request, "consulta/_erro.html", erro, "erro")
         contexto["form"] = form
     return _pagina(request, contexto)
 
@@ -53,7 +81,7 @@ def consulta(request):
 @require_http_methods(["POST"])
 @sensitive_variables("form", "chave")
 def consulta_indice(request):
-    """Indexa um lote de movimentos; a chave vale só nesta requisição e nunca vai ao contexto."""
+    """Indexa os movimentos fora do índice, lote a lote; a chave vale só nesta requisição e nunca vai ao contexto."""
     contexto = {"resposta": None, "erro": None, "indice_mensagem": None, "indice_erro": None}
     form = IndiceForm(request.POST)
     chave = _retirar_chave(form)
@@ -63,8 +91,23 @@ def consulta_indice(request):
             depois = atualizar_indice_com_chave(chave)
         except ConsultaError as exc:
             contexto["indice_erro"] = exc.mensagem
+            # Os lotes anteriores à falha já foram gravados: mostra o que entrou.
+            atual = situacao_do_indice()
+            if antes and atual and atual.indexados > antes.indexados:
+                contexto["indice"] = atual
+                contexto["indice_mensagem"] = descrever_atualizacao(antes, atual)
         else:
             contexto["indice"] = depois
             contexto["indice_mensagem"] = descrever_atualizacao(antes, depois)
-    contexto["indice_form"] = form
+    else:
+        contexto["indice_erro"] = _mensagens(form)
+    if _quer_fragmento(request):
+        contexto.setdefault("indice", situacao_do_indice())
+        return _fragmento(request, "consulta/_indice.html", contexto, "indice")
+    # O botão "Atualizar índice" envia o mesmo formulário da pergunta: devolve o que o usuário já tinha digitado.
+    modo = request.POST.get("modo")
+    contexto["form"] = ConsultaForm(initial={
+        "pergunta": request.POST.get("pergunta", ""),
+        "modo": modo if modo in MODOS else MODO_SIMPLES,
+    })
     return _pagina(request, contexto)

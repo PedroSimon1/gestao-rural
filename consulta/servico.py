@@ -6,6 +6,7 @@ apenas o código do erro.
 """
 
 import logging
+import time
 from dataclasses import dataclass
 from typing import Callable
 
@@ -29,6 +30,10 @@ logger = logging.getLogger(__name__)
 
 MODO_SIMPLES = "simples"
 MODO_SEMANTICO = "semantico"
+
+# Teto de tempo de um clique em "Atualizar índice": a repetição dos lotes para entre um lote e
+# outro ao passar disso (o worker é síncrono e único); o que sobrar entra no clique seguinte.
+ORCAMENTO_ATUALIZACAO_SEGUNDOS = 120
 
 _STATUS_CHAVE_RECUSADA = frozenset({400, 401, 403})
 _STATUS_LIMITE = 429
@@ -63,7 +68,9 @@ class ConsultaError(Exception):
 @dataclass(frozen=True)
 class FonteExibida:
     movimento_id: int
-    rotulo: str
+    titulo: str
+    contraparte: str
+    valor: str
     pontuacao: float | None
     motivo: str
 
@@ -122,12 +129,12 @@ def _aviso_semantico(fontes):
 
 MODOS = {
     MODO_SIMPLES: Modo(
-        "Busca simples (palavras da pergunta)", _recuperar_simples, _aviso_simples,
+        "Busca simples", _recuperar_simples, _aviso_simples,
         "Procura as palavras da sua pergunta nos fornecedores, itens, categorias e número da nota. "
         "Boa quando você sabe o termo exato (ex.: vacina).",
     ),
     MODO_SEMANTICO: Modo(
-        "Busca semântica (por significado, com embeddings)", _recuperar_semantico, _aviso_semantico,
+        "Busca semântica", _recuperar_semantico, _aviso_semantico,
         "Procura pelo sentido da pergunta, não só pelas palavras (ex.: “alimentação do gado” "
         "encontra ração e sal mineral). Só vê as contas que já estão no índice, mais abaixo.",
     ),
@@ -182,9 +189,9 @@ def _lote_de_indexacao():
     return lote
 
 
-def _rotulo(movimento):
+def _descricao_da_fonte(movimento):
     tipo = "Conta a pagar" if movimento.tipo == TipoMovimento.APAGAR else "Conta a receber"
-    return f"{tipo} #{movimento.pk} — {movimento.contraparte.razao_social} — {moeda(movimento.valor_total)}"
+    return f"{tipo} #{movimento.pk}", movimento.contraparte.razao_social, moeda(movimento.valor_total)
 
 
 @sensitive_variables("api_key")
@@ -224,10 +231,10 @@ def consultar(pergunta: str, modo: str, api_key: str) -> RespostaConsulta:
     except GeminiError as exc:
         raise _erro_do_gemini(exc) from None
 
-    rotulos = {movimento.pk: _rotulo(movimento) for movimento in movimentos}
+    descricoes = {movimento.pk: _descricao_da_fonte(movimento) for movimento in movimentos}
     exibidas = tuple(
-        FonteExibida(fonte.movimento_id, rotulos[fonte.movimento_id], fonte.pontuacao, fonte.motivo)
-        for fonte in fontes if fonte.movimento_id in rotulos
+        FonteExibida(fonte.movimento_id, *descricoes[fonte.movimento_id], fonte.pontuacao, fonte.motivo)
+        for fonte in fontes if fonte.movimento_id in descricoes
     )
     return RespostaConsulta(
         modo=modo, pergunta=pergunta, resposta=texto, fontes=exibidas,
@@ -245,11 +252,25 @@ def situacao_do_indice() -> SituacaoIndice | None:
 
 @sensitive_variables("api_key")
 def atualizar_indice_com_chave(api_key: str) -> SituacaoIndice:
-    """Indexa um lote (`RAG_LOTE_INDEXACAO`) de movimentos ainda fora do índice e devolve o novo estado."""
+    """Indexa lote a lote (`RAG_LOTE_INDEXACAO`) o que está fora do índice, até zerar.
+
+    Cada lote é gravado por si só: se o Gemini falhar no meio, os lotes já feitos ficam.
+    Para sem erro se acabar o tempo (`ORCAMENTO_ATUALIZACAO_SEGUNDOS`) ou se um lote não
+    reduzir o que falta; a situação devolvida mostra o que restou.
+    """
     lote = _lote_de_indexacao()
     try:
         cliente = _criar_cliente(api_key)
-        return indexacao.atualizar_indice(cliente, lote)
+        inicio = time.monotonic()
+        faltavam = None
+        while True:
+            situacao = indexacao.atualizar_indice(cliente, lote)
+            faltam = situacao.pendentes + situacao.desatualizados
+            if faltam == 0 or (faltavam is not None and faltam >= faltavam):
+                return situacao
+            if time.monotonic() - inicio >= ORCAMENTO_ATUALIZACAO_SEGUNDOS:
+                return situacao
+            faltavam = faltam
     except ConsultaError:
         raise
     except ConfiguracaoDoIndiceError:
@@ -259,11 +280,11 @@ def atualizar_indice_com_chave(api_key: str) -> SituacaoIndice:
 
 
 def descrever_atualizacao(antes: SituacaoIndice | None, depois: SituacaoIndice) -> str:
-    """Mensagem do resultado de um lote; `antes` é o estado anterior (None se não era conhecido)."""
+    """Mensagem do resultado da atualização; `antes` é o estado anterior (None se não era conhecido)."""
     indexados = max(depois.indexados - antes.indexados, 0) if antes else 0
     faltam = depois.pendentes + depois.desatualizados
     mensagem = (
-        f"Indexados neste lote: {indexados}. Total no índice: {depois.indexados} de {depois.total}; "
+        f"Indexados agora: {indexados}. Total no índice: {depois.indexados} de {depois.total}; "
         f"faltam {faltam}."
     )
     if faltam:

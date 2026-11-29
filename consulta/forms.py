@@ -13,6 +13,7 @@ def _campo_da_chave(ajuda):
     # Mesmo tratamento do envio de nota (PasswordInput sem render_value, autocomplete desligado, limite de tamanho).
     campo = deepcopy(DocumentoUploadForm.base_fields["gemini_api_key"])
     campo.help_text = ajuda
+    campo.widget.attrs["placeholder"] = "Cole a chave aqui"
     return campo
 
 
@@ -31,16 +32,24 @@ class RadioComDescricao(forms.RadioSelect):
         return opcao
 
 
+class TextareaNormalizada(forms.Textarea):
+    """Textarea que devolve as quebras de linha como \\n: o navegador envia \\r\\n e o limite conta cada uma como 2."""
+
+    def value_from_datadict(self, data, files, name):
+        valor = super().value_from_datadict(data, files, name)
+        return valor.replace("\r\n", "\n") if isinstance(valor, str) else valor
+
+
 class ConsultaForm(forms.Form):
     pergunta = forms.CharField(
         label="Pergunta",
         max_length=TAMANHO_MAXIMO_PERGUNTA,
         strip=True,
-        help_text=f"Até {TAMANHO_MAXIMO_PERGUNTA} caracteres. Ex.: quanto gastei com ração neste ano?",
-        widget=forms.Textarea(attrs={
+        help_text="Ex.: quanto gastei com ração neste ano?",
+        widget=TextareaNormalizada(attrs={
             "class": "formulario__campo campo-pergunta",
-            "rows": 5,
-            "placeholder": "Escreva aqui a sua pergunta…",
+            "rows": 3,
+            "placeholder": "Escreva sua pergunta aqui…",
         }),
         error_messages={
             "required": "Digite a pergunta.",
@@ -57,15 +66,10 @@ class ConsultaForm(forms.Form):
             "invalid_choice": "Escolha uma forma de busca válida.",
         },
     )
-    gemini_api_key = _campo_da_chave("A chave é utilizada somente nesta consulta e não é armazenada.")
+    gemini_api_key = _campo_da_chave("A chave nunca é armazenada no servidor.")
 
 
 class IndiceForm(forms.Form):
     """Só a chave: "Atualizar índice" não recebe mais nada da tela."""
 
     gemini_api_key = _campo_da_chave("A chave é utilizada somente para atualizar o índice e não é armazenada.")
-
-    def __init__(self, *args, **kwargs):
-        # Outro formulário da mesma página já usa o campo gemini_api_key: ids próprios evitam duplicidade.
-        kwargs.setdefault("auto_id", "id_indice_%s")
-        super().__init__(*args, **kwargs)

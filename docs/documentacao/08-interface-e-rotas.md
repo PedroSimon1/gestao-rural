@@ -58,8 +58,12 @@ Montagem em `config/urls.py`: `/` → redireciona para `documento_inicio`; `usua
 
 | URL | Nome | Métodos | Descrição |
 | --- | --- | --- | --- |
-| `/consulta/` | `consulta` | GET, POST | Pergunta + modo Simples/Semântica + chave Gemini; resposta textual e fontes com links para as contas |
-| `/consulta/indice/` | `consulta_indice` | POST | Atualiza um lote do índice com chave informada; reapresenta a tela com situação e mensagem |
+| `/consulta/` | `consulta` | GET, POST | Pergunta + modo Simples/Semântica + chave Gemini; resposta textual e fontes com links para as contas. Com o cabeçalho `X-Consulta-Fragmento: 1` (enviado por `consulta.js`), o POST devolve só um pedaço de HTML e o cabeçalho `X-Consulta-Resultado` diz qual: `turno` (pergunta, resposta e fontes) ou `erro` (aviso) |
+| `/consulta/indice/` | `consulta_indice` | POST | Indexa, lote a lote, tudo o que falta (até zerar ou esgotar 120 s, `ORCAMENTO_ATUALIZACAO_SEGUNDOS`), com a chave informada; reapresenta a tela com situação e mensagem (com `X-Consulta-Fragmento`, devolve só o bloco do índice, `X-Consulta-Resultado: indice`); se o Gemini falhar no meio, os lotes já gravados ficam e a tela mostra o que entrou |
+
+**Histórico em memória (`consulta/static/consulta/consulta.js`):** com JavaScript, as perguntas são enviadas por `fetch` sem recarregar a página; cada resposta entra no topo de "Perguntas desta sessão" e a chave continua no campo. O histórico e a chave existem só no DOM: nada vai a `localStorage`, `sessionStorage`, cookie ou servidor, e fechar, recarregar ou sair da página (`pagehide`) apaga os dois. Os links das contas abrem em outra aba para não perder o histórico. Não há memória de conversa: cada pergunta é independente. Sem JavaScript, o formulário funciona como antes, recarregando a página.
+
+**Contador da pergunta:** sob a caixa de texto, "N / 500 caracteres" é atualizado a cada tecla (`consulta.js`), com aviso âmbar a partir de 90% e vermelho no limite; o campo também tem `maxlength`. As quebras de linha contam uma vez, no navegador e no servidor (`TextareaNormalizada` normaliza `\r\n` para `\n` antes do limite de `ConsultaForm`).
 
 **Navegação** (cabeçalho comum, `documentos/templates/documentos/base.html`): Contas · Consultar · Enviar nota · Pessoas · Classificações · Sair.
 **Rodapé:** "Versão publicada: `<SHA>`" com link para o commit no GitHub, ou "não informada neste ambiente".
@@ -83,7 +87,7 @@ Montagem em `config/urls.py`: `/` → redireciona para `documento_inicio`; `usua
 | `cadastros/pessoas.html`, `pessoa_form.html`, `pessoa_detalhe.html` | Telas de pessoas |
 | `cadastros/classificacoes.html`, `classificacao_form.html` | Telas de classificações |
 | `financeiro/contas.html`, `conta_manual.html`, `conta_detalhe.html` | Telas de contas (a de detalhe também exibe mensagens de erro de consulta) |
-| `consulta/consulta.html` | Organizada em passos, cada um com texto curto de explicação: "1. Sua pergunta", "2. Como buscar as contas" (cada forma de busca com a sua descrição), "3. Chave do Gemini e envio", **Resposta** (a pergunta feita, etiquetas com a forma de busca usada e o número de contas consultadas, o aviso do modo se houver e a resposta do Gemini em destaque) e **Fontes consultadas** (lista numerada; cada conta é um link; busca simples mostra os termos que casaram e a pontuação, busca semântica mostra uma barra e o cosseno; legenda no fim) e "Índice semântico": para que serve, um resumo do estado ("Índice em dia" ou "Índice incompleto", com quantas contas faltam entrar ou mudaram), as quatro contagens (contas no sistema, no índice, faltam entrar, mudaram; as duas últimas destacadas quando maiores que zero) e a seção "Atualizar o índice" (quando usar e o formulário separado). Estende `documentos/base.html` |
+| `consulta/consulta.html` | Um bloco de pergunta (campo de texto, forma de busca em controle segmentado, chave do Gemini e botão **Consultar**, no mesmo formulário), seguido do histórico "Perguntas desta sessão": cada pergunta é uma aba recolhível (a mais recente aberta), que ao abrir mostra a **Resposta do Gemini** (texto formatado, `#id` das contas consultadas como links) e as **Fontes consultadas** (título e link, fornecedor, valor e pontuação ou cosseno). No fim, separado por "Ferramenta da busca semântica", fica o **Índice semântico**, sempre aberto e com estilo próprio (cinza e tracejado): estado no título ("em dia" ou "incompleto"), as quatro contagens e o botão **Atualizar índice**. O botão do índice pertence ao formulário da pergunta (`form="form-consulta"`, `formaction`), por isso a chave é digitada uma vez só. A formatação da resposta (Markdown básico: negrito, itálico, listas e parágrafos; o texto é escapado antes) está em `consulta/templatetags/resposta.py`; as peças são `_turno.html`, `_erro.html` e `_indice.html` |
 | `usuarios/login.html`, `logout.html` | Entrada e saída |
 
 | Estático | Função |
@@ -115,7 +119,7 @@ dá erros "Missing staticfiles manifest entry".
 | `FiltroContasForm` | `financeiro/forms_consultas.py` | tipo, origem, situação, contraparte, classificação, pagamento (em aberto / quitado), por página, página | Inclui cadastros inativos |
 | `PagamentoParcelaForm` | `financeiro/forms_pagamentos.py` | `acao` (registrar/desfazer), `data_pagamento` | Recusa data futura no serviço |
 | `ConsultaForm` | `consulta/forms.py` | `pergunta` (≤ 500), `modo` (`simples`/`semantico`, widget `RadioComDescricao`: cada opção leva a descrição de `servico.Modo.descricao`), `gemini_api_key` | Simples é o padrão; chave em `PasswordInput`, retirada dos dados do formulário antes do template |
-| `IndiceForm` | `consulta/forms.py` | `gemini_api_key` | Chave só para o lote; IDs próprios para não duplicar os campos da consulta |
+| `IndiceForm` | `consulta/forms.py` | `gemini_api_key` | Só valida a chave de "Atualizar índice" (a tela não o exibe: o campo é o da pergunta) |
 
 Padrões comuns nas views de escrita: **recusar campos fora do formulário e campos escalares repetidos** ("Pedido inválido…"),
 `@sensitive_post_parameters`, e traduzir códigos de erro em mensagens fixas.
