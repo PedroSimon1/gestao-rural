@@ -65,7 +65,7 @@ class TelaConsultaTests(DadosConsulta, TestCase):
             self.assertRegex(html, rf'<input type="radio" name="modo" value="{codigo}"[^>]*aria-describedby="id_modo_\d_descricao"')
         self.assertIn("Procura as palavras da sua pergunta", html)
         self.assertIn("Procura pelo sentido da pergunta", html)
-        # O índice vem depois, recolhido e sem repetir o botão de consulta.
+        # O índice vem depois, sempre aberto e sem repetir o botão de consulta.
         self.assertLess(html.index("Fazer uma pergunta"), html.index("Índice semântico"))
         self.assertIn("Não responde perguntas", html)
 
@@ -98,8 +98,8 @@ class TelaConsultaTests(DadosConsulta, TestCase):
         self.assertIn('<ol class="fontes">', html)
         self.assertNotIn("<meter", html)
         self.assertIn("Pontuação é quantos termos da pergunta", html)
-        inicio = html.index('<article class="turno"')
-        bloco = html[inicio:html.index("</article>", inicio)]
+        inicio = html.index('<details class="turno"')
+        bloco = html[inicio:html.index("</details>", inicio)]
         self.assertIn('Fontes consultadas <span class="contador">1</span>', bloco)
         self.assertLess(html.index("Fazer uma pergunta"), inicio)
         self.assertLess(inicio, html.index("Índice semântico"))
@@ -233,11 +233,11 @@ class ChatSemRecarregarTests(DadosConsulta, TestCase):
         html = resposta.content.decode()
         self.assertEqual(resposta.status_code, 200)
         self.assertEqual(resposta["X-Consulta-Resultado"], "turno")
-        self.assertTrue(html.lstrip().startswith('<article class="turno"'))
+        self.assertTrue(html.lstrip().startswith('<details class="turno" data-turno open'))
         self.assertNotIn("<html", html)
         self.assertNotIn("Índice semântico", html)
         self.assertNotIn(CHAVE, html)
-        self.assertIn(f"Você perguntou</span>{PERGUNTA}", html)
+        self.assertIn(f"Você perguntou</span><span class=\"turno__texto\">{PERGUNTA}</span>", html)
         self.assertIn("Resposta do Gemini", html)
         self.assertIn(f'href="{reverse("conta_detalhe", args=[racao.pk])}" target="_blank"', html)
         self.fabrica.assert_called_once_with(api_key=CHAVE)
@@ -259,7 +259,7 @@ class ChatSemRecarregarTests(DadosConsulta, TestCase):
         self.assertIn("A consulta não foi concluída", html)
         self.assertIn("limite de uso da Gemini API Key", html)
         self.assertNotIn("detalhe-interno-tela", html)
-        self.assertNotIn('<article class="turno"', html)
+        self.assertNotIn('<details class="turno"', html)
 
     def test_campo_invalido_vira_aviso_e_nao_chama_o_gemini(self):
         self.criar_nota()
@@ -276,7 +276,7 @@ class ChatSemRecarregarTests(DadosConsulta, TestCase):
             resposta = self.client.post(self.url, _dados())
         self.assertNotIn("X-Consulta-Resultado", resposta)
         self.assertContains(resposta, "<html")
-        self.assertContains(resposta, '<article class="turno"')
+        self.assertContains(resposta, '<details class="turno"')
 
     def test_sem_login_o_pedido_de_fragmento_redireciona_ao_login(self):
         anonimo = Client()

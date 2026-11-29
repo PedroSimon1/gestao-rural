@@ -1,16 +1,17 @@
 {% load resposta %}{% comment %}
-  Um turno do histórico: a pergunta feita e a resposta do Gemini com as fontes.
-  Contexto: resposta (RespostaConsulta) e modo_rotulo. Também é o fragmento devolvido ao consulta.js.
-{% endcomment %}<article class="turno" data-turno>
-  <div class="turno__pergunta"><span class="rotulo-mini">Você perguntou</span>{{ resposta.pergunta }}</div>
-  <div class="cartao turno__resposta">
-    <div class="resposta-topo">
-      <h3>Resposta do Gemini</h3>
-      <div class="resposta-meta">
-        <span class="etiqueta">{{ modo_rotulo }}</span>
-        <span class="etiqueta">{{ resposta.fontes|length }} conta{{ resposta.fontes|length|pluralize }} consultada{{ resposta.fontes|length|pluralize }}</span>
-      </div>
-    </div>
+  Um turno do histórico, como aba recolhível: o título é a pergunta feita; ao abrir, a resposta do Gemini e as fontes.
+  O mais recente chega aberto (o consulta.js fecha os anteriores). Contexto: resposta (RespostaConsulta) e modo_rotulo.
+  Também é o fragmento devolvido ao consulta.js.
+{% endcomment %}<details class="turno" data-turno open>
+  <summary>
+    <span class="turno__pergunta"><span class="rotulo-mini">Você perguntou</span><span class="turno__texto">{{ resposta.pergunta }}</span></span>
+    <span class="turno__meta">
+      <span class="etiqueta">{{ modo_rotulo }}</span>
+      <span class="etiqueta">{{ resposta.fontes|length }} conta{{ resposta.fontes|length|pluralize }} consultada{{ resposta.fontes|length|pluralize }}</span>
+    </span>
+  </summary>
+  <div class="turno__corpo">
+    <h3 class="turno__titulo">Resposta do Gemini</h3>
     {% if resposta.aviso %}
       {% include "documentos/_aviso.html" with tipo="atencao" texto=resposta.aviso %}
     {% endif %}
@@ -54,4 +55,4 @@
       {% endif %}
     </details>
   </div>
-</article>
+</details>

@@ -88,7 +88,8 @@
     }
     if (tipo === "turno") {
       erros.replaceChildren();
-      Array.prototype.forEach.call(turnos.querySelectorAll("details.fontes-detalhe"), function (detalhe) {
+      // Os turnos anteriores (e as fontes de cada um) se recolhem; só o mais recente chega aberto.
+      Array.prototype.forEach.call(turnos.querySelectorAll("details"), function (detalhe) {
         detalhe.open = false;
       });
       turnos.prepend(no);

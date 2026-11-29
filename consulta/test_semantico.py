@@ -349,14 +349,14 @@ class TelaSemanticaTests(NotasIndexaveis, TestCase):
         ids = re.findall(r'\bid="([^"]+)"', html)
         self.assertEqual(sorted({i for i in ids if ids.count(i) > 1}), [])
 
-    def test_indice_em_dia_e_recolhido_e_aberto_depois_de_atualizar(self):
+    def test_indice_fica_sempre_aberto_e_sem_aba(self):
         self.criar_tres_notas()
         self.indexar(10)
         html = self.client.get(self.url).content.decode()
         self.assertIn("em dia: 3 de 3", html)
-        self.assertNotRegex(html, r'<details class="cartao indice"[^>]* open')
-        html = self.post_indice(ClienteSemanticoFalso()).content.decode()
-        self.assertRegex(html, r'<details class="cartao indice"[^>]* open')
+        self.assertRegex(html, r'<section class="cartao indice" id="indice"')
+        self.assertNotRegex(html, r"<details[^>]*indice")
+        self.assertIn("Atualizar índice", html)
 
     def test_estado_do_indice_indisponivel_nao_quebra_a_pagina(self):
         self.criar_tres_notas()
@@ -449,7 +449,7 @@ class TelaSemanticaTests(NotasIndexaveis, TestCase):
             )
         html = resposta.content.decode()
         self.assertEqual(resposta["X-Consulta-Resultado"], "indice")
-        self.assertTrue(html.lstrip().startswith('<details class="cartao indice" id="indice" open'))
+        self.assertTrue(html.lstrip().startswith('<section class="cartao indice" id="indice"'))
         self.assertNotIn("<html", html)
         self.assertNotIn(CHAVE, html)
         self.assertIn("Indexados agora: 3. Total no índice: 3 de 3; faltam 0.", html)

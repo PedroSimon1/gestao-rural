@@ -1,9 +1,9 @@
 {% comment %}
-  Bloco "Índice semântico" (recolhido; abre depois de uma atualização). Contexto: indice, indice_mensagem, indice_erro.
+  Bloco "Índice semântico", sempre aberto (uma ferramenta, não uma pergunta). Contexto: indice, indice_mensagem, indice_erro.
   Também é o fragmento devolvido ao consulta.js ao atualizar o índice.
-{% endcomment %}<details class="cartao indice" id="indice"{% if indice_mensagem or indice_erro %} open{% endif %}>
-  <summary>
-    <strong id="titulo-indice">Índice semântico</strong>
+{% endcomment %}<section class="cartao indice" id="indice" aria-labelledby="titulo-indice">
+  <div class="indice__topo">
+    <h2 id="titulo-indice">Índice semântico</h2>
     {% if not indice %}
       <span class="etiqueta etiqueta--atencao">indisponível</span>
     {% elif indice.total == 0 %}
@@ -13,7 +13,7 @@
     {% else %}
       <span class="etiqueta etiqueta--ok">em dia: {{ indice.indexados }} de {{ indice.total }}</span>
     {% endif %}
-  </summary>
+  </div>
 
   <p class="texto-apoio">A busca semântica só encontra as contas que estão neste índice, o catálogo em que o Gemini guarda o significado de cada conta. Atualize depois de lançar contas novas.</p>
 
@@ -41,4 +41,4 @@
     <button type="submit" form="form-consulta" formaction="{% url 'consulta_indice' %}" formnovalidate class="botao botao--secundario" data-submit-texto="Atualizando...">Atualizar índice</button>
     <span class="dica">Usa a chave do campo acima e indexa tudo o que falta, lote a lote. Não responde perguntas.</span>
   </div>
-</details>
+</section>
