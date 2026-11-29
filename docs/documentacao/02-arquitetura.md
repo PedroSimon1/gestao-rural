@@ -34,11 +34,11 @@ flowchart LR
     documentos --> cadastros
     documentos --> financeiro
     financeiro["financeiro<br/>movimentos, parcelas,<br/>identidade fiscal, contas"] --> cadastros
-    cadastros["cadastros<br/>pessoas, papéis,<br/>classificações"] --> agents
+    cadastros["cadastros<br/>pessoas, papéis,<br/>classificações"]
     consulta["consulta<br/>recuperação simples e semântica,<br/>índice explícito"] --> financeiro
     consulta --> documentos
     consulta --> agents
-    agents["agents<br/>Gemini, Extrator,<br/>Classificador"]
+    agents["agents<br/>Gemini, Extrator,<br/>Classificador, RAG e embeddings"]
 ```
 
 | App | Conteúdo principal |
@@ -46,8 +46,8 @@ flowchart LR
 | `agents` | `GeminiClient`; `extrator/` (schemas v1 e v2, prompt, `AgentExtrator`); `classificador/` (`AgentClassificador`, `CategoriaDespesa`, `TipoDespesa` como conjunto padrão); `rag/` (`AgenteRag`, resposta textual com contexto recuperado) |
 | `cadastros` | Models `Pessoa`, `PapelPessoa`, `Classificacao`; validação de CPF/CNPJ; consultas de existência; resolução de pessoas da nota (F-4); cadastro pendente (F-6); telas de Pessoas e Classificações |
 | `comum` | Código neutro compartilhado fora dos apps: CPF/CNPJ (`documentos_br.py`, dígitos verificadores) e a chave e o dono da sessão das análises (`sessao.py`) |
-| `documentos` | Upload e validação do PDF; `processar_pdf`; `AnalisePendente`; correções; `conferir_nota` (F-3); telas de envio, conferência, confirmação; comando `expirar_analises`; tag do SHA publicado |
-| `financeiro` | Models `MovimentoConta`, `MovimentoClassificacao`, `ParcelaConta`, `NotaFiscalLancada`; `registrar_movimento`; `lancar_nota` (F-5); identidade fiscal (F-1); contas manuais; consultas e telas de Contas |
+| `documentos` | Upload e validação do PDF; `processar_pdf`; `AnalisePendente`; correções; `conferir_nota` (F-3); `lancar_nota` (F-5); telas de envio, conferência, confirmação; comandos `expirar_analises` e `carregar_demonstracao`; carga fictícia em `demonstracao.py`; tag do SHA publicado |
+| `financeiro` | Models `MovimentoConta`, `MovimentoClassificacao`, `ParcelaConta`, `NotaFiscalLancada`, `ItemNotaFiscal`; `registrar_movimento`; identidade fiscal (F-1); itens de nota; contas manuais; baixa de parcelas; consultas e telas de Contas |
 | `consulta` | Perguntas em linguagem natural; recuperação literal e por cosseno; textos sem campos de CPF/CNPJ; `EmbeddingMovimento`; indexação incremental em lotes; tela Consultar em formato de chat (histórico em abas só na memória da página, contador de caracteres, formatação segura da resposta em `templatetags/resposta.py`, `static/consulta/consulta.js`) |
 | `usuarios` | Login/logout de demonstração e `demo_login_required` |
 | `config` | `settings.py`, `urls.py`, executor de testes com banco local, middleware de privacidade |
@@ -87,19 +87,23 @@ flowchart LR
 │   ├── interface_conferencia.py  mensagens_conferencia.py  pendencias_conferencia.py
 │   ├── forms*.py  views.py  views_analises.py  views_confirmacao.py  urls.py
 │   ├── uploads.py  validators.py  models.py
+│   ├── lancamento_nota.py  demonstracao.py
 │   ├── management/commands/expirar_analises.py
+│   ├── management/commands/carregar_demonstracao.py
 │   ├── templatetags/versao_publicada.py
 │   ├── migrations/         0001 e 0002
 │   └── templates/ static/
 ├── financeiro/             movimentos, parcelas, notas lançadas
 │   ├── models.py  servicos.py  identidade_fiscal.py  manual.py
 │   ├── forms_manuais.py  forms_consultas.py  views_manuais.py  views_consultas.py  urls.py
+│   ├── itens_nota.py  pagamentos.py  duplicidade.py  views_pagamentos.py  forms_pagamentos.py
 │   ├── migrations/         0001 a 0008
 │   └── templates/ static/
 ├── usuarios/               login demo
 ├── config/                 settings, urls, privacidade, banco_de_teste
 ├── docs/                   documentação (esta pasta em docs/documentacao/)
 ├── build.sh  start.sh      publicação (Render)
+├── carregar_demonstracao_producao.sh   carga manual, sem aplicar migrations
 ├── requirements.txt  .python-version  .env.example
 └── README.md
 ```
@@ -113,8 +117,8 @@ Cada app tem seus testes ao lado do código (`test_*.py`).
 | Banco **PostgreSQL gerenciado (Supabase)**, acesso só pelo ORM, Session Pooler, TLS obrigatório | ADR-001; a Etapa 2 exige persistência relacional | `config/settings.py`, `docs/arquitetura/ADR-001-supabase.md` |
 | **Sem `migrate` no build/start** | Migrations são geradas, revisadas, validadas localmente, aplicadas manualmente em homologação e só depois em produção (DQ-04) | `build.sh`, `start.sh` |
 | **Análise no servidor**, não no cookie | O cookie assinado não é criptografado nem revogável; o JSON da nota contém CPF/CNPJ (DQ-09) | `documentos/analises.py` |
-| **Confirmação manual** antes de qualquer gravação financeira | Decisão DQ-02 (Q-02): nada é gravado antes do clique, sucesso só após o COMMIT | `documentos/views_confirmacao.py`, `financeiro/lancamento_nota.py` |
-| **Transação única** na confirmação | Cadastros, movimento, parcelas e identidade fiscal ou entram juntos ou não entram | `confirmar_analise` + `lancar_nota` |
+| **Confirmação manual** antes de qualquer gravação financeira | Decisão DQ-02 (Q-02): nada é gravado antes do clique, sucesso só após o COMMIT | `documentos/views_confirmacao.py`, `documentos/lancamento_nota.py` |
+| **Transação única** na confirmação | Cadastros, movimento, parcelas, identidade fiscal e itens ou entram juntos ou não entram | `confirmar_analise` + `lancar_nota` |
 | **Sem exclusão física** | Regra do professor (RN-01) e preservação do histórico | `SemExclusaoQuerySet`, FKs `PROTECT` |
 | **Pessoa identificada só pelo CPF/CNPJ** | Evitar duplicidade e associações por nome (DQ-08) | `cadastros/consultas.py`, `cadastros/resolucao.py` |
 | **Pessoa sem papel fixo de documento** | Qualquer papel aceita CPF ou CNPJ (D-03, DQ-12) | `cadastros/models.py` |

@@ -156,7 +156,7 @@ senão o **valor extraído**. Tudo é revalidado com as mesmas regras, **só lei
 
 | Regra | ID |
 | --- | --- |
-| Validade de **30 minutos**, **sem renovação** ao salvar correções | DQ-09, T-05 |
+| Validade inicial de **30 minutos**, renovada a cada salvamento de correções até **3 horas após a criação** | D2 |
 | A análise pertence à **sessão**: o cookie guarda um código aleatório, o banco guarda o **hash SHA-256**. Outra sessão recebe "análise não encontrada" (sem revelar existência) | DQ-09 |
 | Estados: `PENDENTE`, `CONFIRMADA`, `CANCELADA`, `EXPIRADA`; os três últimos são finais | — |
 | Ao confirmar, cancelar ou expirar: `dados` e `correcoes` são apagados; ficam só o estado, as datas e os **nomes** dos campos corrigidos (sem valores) | DQ-20 |
@@ -174,9 +174,10 @@ Dentro de **uma** transação (`transaction.atomic(durable=True)`, em `confirmar
 1. `conferir_nota` — qualquer problema recusa (`conferencia_pendente`);
 2. `resolver_partes` (F-4) — pessoas e papéis conforme as decisões;
 3. `registrar_movimento` — `APAGAR`, origem `NOTA_FISCAL`, **uma** classificação (a da nota) como principal, parcelas da nota, `analise_origem_id`;
-4. `registrar_identidade_fiscal` — `NotaFiscalLancada` 1:1 com o movimento.
+4. `registrar_identidade_fiscal` — `NotaFiscalLancada` 1:1 com o movimento;
+5. `registrar_itens_nota` — itens extraídos vinculados à nota fiscal lançada.
 
-Qualquer exceção desfaz **tudo** (cadastros, papéis, movimento, parcelas, identidade) e a análise **continua PENDENTE**.
+Qualquer exceção desfaz **tudo** (cadastros, papéis, movimento, parcelas, identidade e itens) e a análise **continua PENDENTE**.
 O resultado só é devolvido depois do COMMIT. `lancar_nota` **não pode** ser chamada dentro de outra transação (`RuntimeError`).
 
 ## 6. Contas manuais (`financeiro/manual.py`)

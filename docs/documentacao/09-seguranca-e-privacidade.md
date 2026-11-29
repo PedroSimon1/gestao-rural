@@ -34,7 +34,7 @@ Esta seção descreve os controles que existem no código, os limites conhecidos
 | **Hosts** | `ALLOWED_HOSTS` por ambiente; `RENDER_EXTERNAL_HOSTNAME` entra sozinho (e a origem `https://` em CSRF) |
 | **HTTPS atrás do proxy** | `SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")`; cookies de sessão e CSRF `Secure` quando `DEBUG=False` |
 | **Clickjacking** | `XFrameOptionsMiddleware` |
-| **XSS** | Autoescape do Django; sem `|safe` nas telas |
+| **XSS** | Autoescape do Django; no RAG, o formatador escapa o texto antes de gerar HTML e aplicar `mark_safe` (ver §2.3) |
 | **Sem cache de respostas dinâmicas** | `RespostasPrivadasMiddleware` aplica `no-store`/`no-cache` a **toda** resposta dinâmica (inclusive redirects e erros); o WhiteNoise atende os estáticos antes |
 | **Métodos** | `@require_http_methods`/`@require_POST` em todas as views; escrita só por POST |
 | **Campos inesperados** | As views de escrita recusam campos fora do formulário e campos repetidos |
@@ -50,7 +50,7 @@ Esta seção descreve os controles que existem no código, os limites conhecidos
 | Mensagens ao usuário | Fixas por código; sem etapa, traceback, status da API ou resposta bruta | `ProcessamentoError` |
 | Prompt injection | O Extrator manda ignorar instruções escritas no PDF; saídas restritas por schema/Enum | `agents/extrator/agent.py` |
 | Minimização de dados enviados | O Classificador **não recebe** CPF/CNPJ nem dados do faturado | `agents/classificador/agent.py` |
-| Chave na consulta e no índice | Nunca persistida no servidor (nem em sessão, cookie ou log). Na tela, com JavaScript, é digitada uma vez e fica só no campo da página, sendo reenviada a cada pedido; não vai a `localStorage` nem `sessionStorage` e é apagada ao recarregar, fechar ou sair da página (`pagehide`). No servidor é removida de `form.data` antes do template e de `cleaned_data` quando o formulário é válido; `PasswordInput` sem reexibição; `sensitive_post_parameters` | `consulta/static/consulta/consulta.js`, `consulta/forms.py`, `consulta/views.py` |
+| Chave na consulta e no índice | Nunca persistida no servidor (nem em sessão, cookie ou log). Na tela, com JavaScript, é digitada uma vez e fica só no campo da página, sendo reenviada a cada pedido; não vai a `localStorage` nem `sessionStorage` e é apagada ao recarregar, fechar ou sair da página (`pagehide`). No servidor é removida de `form.data` e de `cleaned_data` antes do template, inclusive com formulário inválido; `PasswordInput` sem reexibição; `sensitive_post_parameters` | `consulta/static/consulta/consulta.js`, `consulta/forms.py`, `consulta/views.py` |
 | Contexto RAG mínimo | Textos de consulta/indexação não incluem campos de CPF/CNPJ; incluem nomes, valores, datas e itens. A pergunta também é enviada ao Gemini: não inserir documentos pessoais no texto livre | `consulta/texto.py`, `consulta/servico.py` |
 | Histórico da consulta | As perguntas e respostas do chat existem só no DOM da página (não são gravadas) e somem junto com a chave. A pergunta é escapada ao exibir; a resposta do Gemini é escapada antes de entrarem as tags de formatação (`consulta/templatetags/resposta.py`), então o modelo não injeta HTML | `consulta/templates/consulta/_turno.html`, `consulta/templatetags/resposta.py` |
 | Dados não confiáveis no RAG | Informações originadas em PDF/LLM e cadastros ficam delimitadas em `<dados>`; delimitadores internos são neutralizados e o prompt manda ignorar instruções nos dados | `agents/rag/agent.py` |
@@ -62,7 +62,7 @@ Esta seção descreve os controles que existem no código, os limites conhecidos
 
 ### 2.5 Dados da nota (análise pendente)
 
-- O JSON fica no servidor, em `AnalisePendente`, por **30 minutos**; o banco guarda só o **hash SHA-256** do código da sessão.
+- O JSON fica no servidor, em `AnalisePendente`, com validade inicial de **30 minutos**, renovada a cada salvamento de correções até **3 horas após a criação**; o banco guarda só o **hash SHA-256** do código da sessão. O prazo bloqueia o acesso; o apagamento depende dos eventos de limpeza abaixo.
 - Outra sessão recebe "análise não encontrada", sem revelar se a análise existe.
 - Ao confirmar, cancelar ou expirar, `dados` e `correcoes` são **apagados**; ficam só estado, datas e **nomes** dos campos corrigidos. Constraints do banco impedem estado final com dados.
 - Tamanho máximo dos dados/correções: **256 KiB**.
@@ -88,7 +88,7 @@ Reenvio, duplo clique ou duas abas **não duplicam** lançamentos (idempotência
 | --- | --- | --- |
 | CPF/CNPJ de pessoas | `pessoas.documento` em **texto simples** | Decisão da equipe (24/10/2026); relevante para a LGPD |
 | CNPJ do emitente de notas | `notas_fiscais_lancadas.emitente_cnpj` em texto simples | idem |
-| JSON da nota (temporário) | `analises_pendentes.dados` por até 30 min | Apagado ao finalizar; **backups/WAL do provedor não são controlados** por esses mecanismos |
+| JSON da nota (temporário) | `analises_pendentes.dados`: validade de 30 min renováveis ao salvar correções, teto de 3 h da criação | Apagado ao finalizar ou por evento/comando de limpeza após vencer; sem agendamento, dados abandonados podem permanecer além do prazo de acesso. **Backups/WAL do provedor não são controlados** |
 | PDF da nota | **Enviado ao Gemini** com a chave do usuário | Terceiro; **não há aviso de privacidade** nem registro de base legal/retenção no repositório |
 | Chave Gemini | Em memória, só na requisição | Nunca persistida |
 
@@ -100,7 +100,7 @@ Ver também [12](12-pendencias-e-riscos.md). Itens de segurança abertos:
 
 | Nível | Risco | Detalhe |
 | --- | --- | --- |
-| Alto | **1 worker síncrono** | Um processamento de até ≈ 7 min bloqueia o serviço (inclusive o login) |
+| Médio | **Esgotamento das threads** | `start.sh` usa 1 worker `gthread` com 4 threads por padrão: um PDF longo ocupa uma thread, não o serviço inteiro; 4 PDFs simultâneos esgotam as threads e as demais requisições esperam |
 | Médio | **Login compartilhado**: o sistema inteiro fica atrás de uma senha única. Mitigado: 5 falhas por origem e 30 no total em 15 minutos bloqueiam o login (cache em memória por worker, ver `usuarios/limite.py`); sessão de 8 horas (`SESSION_COOKIE_AGE`); `check --deploy` avisa senha com menos de 12 caracteres | Limites por worker; o teto global permite bloquear o login legítimo na janela |
 | Médio | **Cookie assinado sem revogação**: uma cópia feita antes do logout autentica até expirar e pode criar análises novas com o mesmo código | O logout só cancela as análises pendentes existentes |
 | Médio | **HSTS e redirecionamento HTTPS não estão no código** (`check --deploy` W004/W008) | Dependem do Render; **sem evidência** de que a URL pública os aplica |
