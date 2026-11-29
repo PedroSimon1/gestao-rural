@@ -110,6 +110,22 @@ class TelaConsultaTests(DadosConsulta, TestCase):
         self.assertRegex(resposta.content.decode(), r"<textarea[^>]*>\s*" + re.escape(PERGUNTA) + r"\s*</textarea>")
         self.assertNotContains(resposta, CHAVE)
 
+    def test_contador_de_caracteres_mostra_o_limite_e_o_tamanho_da_pergunta(self):
+        html = self.client.get(self.url).content.decode()
+        self.assertRegex(html, r'<p class="contagem" data-contagem data-limite="500"><strong data-contagem-atual>0</strong> / 500 caracteres</p>')
+        self.assertRegex(html, r'<textarea[^>]*maxlength="500"')
+        self.criar_nota()
+        html = self.post(pergunta="a" * 37).content.decode()
+        self.assertIn("<strong data-contagem-atual>37</strong> / 500 caracteres", html)
+
+    def test_quebras_de_linha_contam_uma_vez_como_no_contador_da_tela(self):
+        self.criar_nota()
+        # 499 caracteres para o navegador; com \r\n no envio seriam 549 e passariam do limite.
+        pergunta = "a" * 200 + "\r\n" * 50 + "b" * 249
+        resposta = self.post(pergunta=pergunta)
+        self.assertNotContains(resposta, "no máximo 500 caracteres")
+        self.fabrica.assert_called_once()
+
     def test_campos_obrigatorios_e_limites_nao_chamam_o_servico(self):
         self.criar_nota()
         casos = (

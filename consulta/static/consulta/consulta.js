@@ -96,6 +96,7 @@
       historico.hidden = false;
       limpar.hidden = false;
       pergunta.value = "";
+      pergunta.dispatchEvent(new Event("input"));
       pergunta.focus();
       no.scrollIntoView({ block: "nearest" });
     } else if (tipo === "indice") {
@@ -177,4 +178,27 @@
     limpar.hidden = true;
     chave.value = "";
   });
+})();
+
+// Contador de caracteres da pergunta, em tempo real (não depende do envio por fetch).
+(function () {
+  "use strict";
+
+  var campo = document.querySelector("#form-consulta textarea");
+  var contagem = document.querySelector("[data-contagem]");
+  if (!campo || !contagem) {
+    return;
+  }
+  var atual = contagem.querySelector("[data-contagem-atual]");
+  var limite = Number(contagem.getAttribute("data-limite"));
+
+  function atualizar() {
+    var tamanho = campo.value.length;
+    atual.textContent = String(tamanho);
+    contagem.classList.toggle("contagem--alerta", tamanho >= limite * 0.9 && tamanho < limite);
+    contagem.classList.toggle("contagem--limite", tamanho >= limite);
+  }
+
+  campo.addEventListener("input", atualizar);
+  atualizar();
 })();

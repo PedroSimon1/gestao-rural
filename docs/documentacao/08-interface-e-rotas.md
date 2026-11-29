@@ -63,6 +63,8 @@ Montagem em `config/urls.py`: `/` → redireciona para `documento_inicio`; `usua
 
 **Histórico em memória (`consulta/static/consulta/consulta.js`):** com JavaScript, as perguntas são enviadas por `fetch` sem recarregar a página; cada resposta entra no topo de "Perguntas desta sessão" e a chave continua no campo. O histórico e a chave existem só no DOM: nada vai a `localStorage`, `sessionStorage`, cookie ou servidor, e fechar, recarregar ou sair da página (`pagehide`) apaga os dois. Os links das contas abrem em outra aba para não perder o histórico. Não há memória de conversa: cada pergunta é independente. Sem JavaScript, o formulário funciona como antes, recarregando a página.
 
+**Contador da pergunta:** sob a caixa de texto, "N / 500 caracteres" é atualizado a cada tecla (`consulta.js`), com aviso âmbar a partir de 90% e vermelho no limite; o campo também tem `maxlength`. As quebras de linha contam uma vez, no navegador e no servidor (`TextareaNormalizada` normaliza `\r\n` para `\n` antes do limite de `ConsultaForm`).
+
 **Navegação** (cabeçalho comum, `documentos/templates/documentos/base.html`): Contas · Consultar · Enviar nota · Pessoas · Classificações · Sair.
 **Rodapé:** "Versão publicada: `<SHA>`" com link para o commit no GitHub, ou "não informada neste ambiente".
 

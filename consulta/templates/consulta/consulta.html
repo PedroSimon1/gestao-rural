@@ -15,7 +15,10 @@
       <div class="compositor__campo">
         <label class="rotulo-mini" for="{{ form.pergunta.id_for_label }}">Pergunta<span class="req" aria-hidden="true"> *</span></label>
         {{ form.pergunta }}
-        <p class="dica" id="{{ form.pergunta.auto_id }}_helptext">{{ form.pergunta.help_text }}</p>
+        <div class="compositor__ajuda">
+          <p class="dica" id="{{ form.pergunta.auto_id }}_helptext">{{ form.pergunta.help_text }}</p>
+          <p class="contagem" data-contagem data-limite="{{ form.pergunta.field.max_length }}"><strong data-contagem-atual>{{ form.pergunta.value|default_if_none:""|length }}</strong> / {{ form.pergunta.field.max_length }} caracteres</p>
+        </div>
         {{ form.pergunta.errors }}
       </div>
 

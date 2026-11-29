@@ -172,7 +172,14 @@ h3 + dl.resumo { margin-top: 8px; }
 .compositor textarea.campo-pergunta { max-width: none; min-height: 96px; padding: 12px 14px; font-size: 1.05rem; line-height: 1.5; resize: vertical; }
 .compositor textarea.campo-pergunta:focus { outline: 3px solid var(--cor-foco); outline-offset: 1px; }
 .compositor textarea.campo-pergunta[aria-invalid="true"] { border-color: var(--cor-erro); }
-.compositor__campo > .dica { margin: 6px 0 0; }
+.compositor__campo { min-width: 0; }
+.compositor__ajuda { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; margin-top: 8px; }
+.compositor__ajuda .dica { margin: 0; }
+.contagem { margin: 0; padding: 3px 12px; border: 1px solid var(--cor-borda-forte); border-radius: 999px; background: var(--cor-superficie); font-size: .9rem; font-weight: 600; color: var(--cor-texto-suave); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.contagem strong { color: var(--cor-texto); font-size: 1rem; }
+.contagem--alerta { border-color: var(--cor-aviso); background: #fff3d1; color: var(--cor-aviso); }
+.contagem--limite { border-color: var(--cor-erro); background: #fde8e8; color: var(--cor-erro); }
+.contagem--alerta strong, .contagem--limite strong { color: inherit; }
 .compositor__barra { display: grid; grid-template-columns: auto minmax(220px, 1fr) auto; gap: 16px 20px; align-items: end; margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--cor-borda); }
 .compositor__grupo { min-width: 0; }
 .compositor__chave input { max-width: none; min-height: 44px; }

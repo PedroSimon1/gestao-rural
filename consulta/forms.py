@@ -32,13 +32,21 @@ class RadioComDescricao(forms.RadioSelect):
         return opcao
 
 
+class TextareaNormalizada(forms.Textarea):
+    """Textarea que devolve as quebras de linha como \\n: o navegador envia \\r\\n e o limite conta cada uma como 2."""
+
+    def value_from_datadict(self, data, files, name):
+        valor = super().value_from_datadict(data, files, name)
+        return valor.replace("\r\n", "\n") if isinstance(valor, str) else valor
+
+
 class ConsultaForm(forms.Form):
     pergunta = forms.CharField(
         label="Pergunta",
         max_length=TAMANHO_MAXIMO_PERGUNTA,
         strip=True,
-        help_text=f"Até {TAMANHO_MAXIMO_PERGUNTA} caracteres. Ex.: quanto gastei com ração neste ano?",
-        widget=forms.Textarea(attrs={
+        help_text="Ex.: quanto gastei com ração neste ano?",
+        widget=TextareaNormalizada(attrs={
             "class": "formulario__campo campo-pergunta",
             "rows": 3,
             "placeholder": "Escreva sua pergunta aqui…",
