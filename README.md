@@ -21,9 +21,9 @@ veja a seção 15 do [índice documental](docs/INDICE.md).
 | Classificação inconclusiva | Mantém extração para revisão; falhas de API/rede continuam sendo erros |
 | FLU-07 | Cadastro explícito de classificação na conferência, preservando rascunho; salvar correções e confirmar continuam separados |
 | Contas manuais | Pagar/receber, classificações com uma principal e parcelas; confirmação explícita e UUID idempotente |
-| Consultas financeiras | Filtros e detalhes de classificações/parcelas; estados não significam quitação |
+| Consultas financeiras | Filtros e detalhes de classificações/parcelas; baixa simples de parcela paga/recebida, com data e ação de desfazer; sem pagamento parcial ou histórico de baixas |
 | Itens da nota | Os itens da nota confirmada são gravados e aparecem no detalhe da conta; alimentam a consulta. Notas lançadas antes não têm itens |
-| Consulta em linguagem natural (N3) | `/consulta/`: pergunta com contador (500 caracteres), busca simples ou semântica sobre as contas, resposta do Gemini formatada, fontes consultadas e histórico em abas durante a sessão. O histórico e a chave ficam só na memória da página e somem ao recarregar ou fechar. O índice semântico é atualizado por ação explícita, em lotes repetidos até zerar |
+| Consulta em linguagem natural (N3) | `/consulta/`: pergunta com contador (500 caracteres), busca simples ou semântica sobre as contas, resposta do Gemini formatada, fontes consultadas e histórico em abas durante a sessão. O histórico e a chave ficam só na memória da página e somem ao recarregar ou fechar. O índice semântico é atualizado por ação explícita, em lotes, até zerar, atingir o orçamento de 120 s ou deixar de reduzir as pendências |
 | Privacidade | Upload limitado em memória, respostas dinâmicas no-store, logs fixos no erro de processamento e logout por POST/CSRF |
 
 **Pendências reais:** botão de cadastro pendente F-6 aguarda contrato oficial
@@ -33,12 +33,13 @@ agendamento da limpeza e entrega no Classroom ainda exigem evidências humanas.
 
 ## Arquitetura e contratos
 
-Monólito Django com templates, CSS/JS locais e PostgreSQL. Dois Agents
-síncronos usam o SDK Gemini; Pydantic valida suas respostas. A chave Gemini
-é informada na tela a cada processamento, sem fallback para chave de ambiente.
+Monólito Django com templates, CSS/JS locais e PostgreSQL. Extrator e
+Classificador síncronos usam o SDK Gemini e têm respostas validadas por Pydantic.
+O `AgenteRag` gera respostas textuais, sem schema Pydantic; o cliente também gera
+embeddings para a busca semântica. A chave Gemini vem da tela, sem fallback de ambiente.
 
 O JSON original e as correções ficam separados em `AnalisePendente`, por
-30 minutos sem renovação. A sessão assinada guarda apenas metadados aleatórios;
+30 minutos, renovados a cada salvamento de correções, até o teto de 3 horas após a criação. A sessão assinada guarda apenas metadados aleatórios;
 o banco guarda o hash do dono. F-5 revalida e confirma a nota em sua transação.
 O formulário manual chama `financeiro.manual.registrar_conta_manual()`.
 
@@ -148,9 +149,14 @@ use a suíte no PostgreSQL TEST. [Evidências da auditoria](docs/organizacao/GR-
    os dados salvos. Confirme explicitamente as decisões antes de lançar.
 5. Consulte movimento e parcelas. Cancelar/expirar análise não é cancelar conta.
 6. Em Consultar, cole a chave do Gemini uma vez, atualize o índice semântico
-   (ele repete os lotes até zerar) e faça perguntas em sequência. O histórico e
+   (até zerar, atingir 120 s ou deixar de reduzir pendências) e faça perguntas em sequência. O histórico e
    a chave somem ao recarregar ou fechar a página. A consulta gasta tokens e
    cota do Gemini; use dados fictícios fora de produção.
+7. Para preparar dados fictícios, simule `python manage.py carregar_demonstracao --simular`.
+   A gravação exige `--confirmar` e, em host remoto autorizado, `--permitir-remoto`.
+   Em produção, o responsável usa `./carregar_demonstracao_producao.sh` após as
+   migrations: a carga é permanente e não preenche o índice. Veja o
+   [procedimento de carga](docs/documentacao/10-configuracao-e-operacao.md#carga-de-demonstração-200-notas).
 
 O botão de F-6 ainda não está conectado. Regularização de pessoa incompleta
 existente já está na GR-46, sem documento fictício; nenhuma incompleta pode
@@ -179,8 +185,8 @@ deve ser demonstrada, não presumida.
 Upload em memória com limite, sem fallback do Django para arquivo temporário.
 Isso não controla retenção/buffers externos. JSON/correções são apagados ao
 confirmar, cancelar ou expirar; metadados sem valores corrigidos permanecem.
-O prazo bloqueia acesso em 30 minutos; apagamento de abandonadas depende de
-evento posterior ou execução do comando oficial `expirar_analises`.
+O prazo bloqueia acesso após 30 minutos, renováveis ao salvar correções até
+3 horas da criação; apagar abandonadas depende de evento posterior ou de `expirar_analises`.
 
 O agendamento desse comando é pendência operacional da GR-50. O login demo
 é compartilhado, sem usuários/RBAC ou revogação central: cookie copiado pode

@@ -1,6 +1,6 @@
-# Operação e entrega — N2 Etapa 2
+# Operação e entrega — N2 Etapa 2 e N3
 
-Referência auditada: `aaa80cc`, 27/10/2026. Este roteiro não autoriza operações
+Referência atualizada em 29/11/2026: N2 e N3 (base `f7974c3`). Este roteiro não autoriza operações
 remotas nem comprova que tenham ocorrido. Execução de Git de publicação,
 migrations remotas e deploy continua humana, coordenada com Simon.
 
@@ -32,10 +32,13 @@ precisa ser registrada como decisão, não introduzida por esta auditoria.
 3. Responsável confere host, banco, papel, ambiente e plano de migrations.
    Registro de evidência não deve conter segredos ou strings de conexão.
 4. Aplicar migrations em QA somente após autorização/coordenação. Nessa base:
-   `cadastros` 0001–0003, `documentos` 0001–0002, `financeiro` 0001–0004.
+   `cadastros` 0001–0003, `documentos` 0001–0002, `financeiro` 0001–0008,
+   `consulta` 0001–0002.
 5. Homologar fluxos e registrar versão, ambiente, resultado e pendências.
-6. Preparar recuperação; aplicar esquema em PROD e publicar pelo fluxo
-   `develop` → `main`, conforme autorização humana e plano da equipe.
+6. Preparar recuperação e aplicar as migrations aditivas da N3 em PROD **antes
+   do deploy da `main`**, conforme autorização humana: o código novo depende de
+   `itens_notas_fiscais` e `embeddings_movimentos`. O roteiro de migrations de
+   produção ainda precisa ser definido; este guia não fornece script para isso.
 7. Conferir URL, login, HTTPS, banco do ambiente, estáticos e SHA do rodapé.
 
 `build.sh` instala dependências e coleta estáticos; `start.sh` executa Gunicorn.
@@ -43,6 +46,27 @@ Nenhum aplica migrations. Não adicionar `migrate` automaticamente no build/star
 A migration `financeiro/0004` é necessária à idempotência manual; sua aplicação
 remota continua sem comprovação nesta auditoria. Não testar contas manuais em
 QA antes da confirmação de Simon sobre seu esquema.
+
+## Preparação da demonstração N3
+
+Após o responsável confirmar todas as migrations no ambiente autorizado:
+
+1. Simular a carga fictícia com `python manage.py carregar_demonstracao --simular`.
+   O padrão é 200 notas; a carga é idempotente e permanente. Para gravar, o
+   comando exige `--confirmar` e, em host remoto, também `--permitir-remoto`.
+2. Em produção, executar manualmente `./carregar_demonstracao_producao.sh` na
+   raiz, com Python preparado. O script pede credenciais sem gravá-las em disco,
+   recusa o destino da homologação, confere migrations pendentes, simula e exige
+   a confirmação `PRODUCAO`. **Não aplica migrations** nem roda no build/start.
+3. Em Consultar, informar a chave Gemini e usar **Atualizar índice**: a carga não
+   gera embeddings. Os lotes param ao zerar, atingir o orçamento de 120 s ou não
+   reduzir pendências; conferir a situação e repetir se necessário. A atualização
+   exige conexão de sessão (Session Pooler, não Transaction Pooler).
+4. Exercitar busca simples e semântica com Gemini real, fontes e contas com itens,
+   registrando qualidade/cota e SHA do ambiente. Testes simulados não comprovam
+   a resposta do serviço real.
+
+Detalhes e limites da carga em [10](../documentacao/10-configuracao-e-operacao.md#carga-de-demonstração-200-notas).
 
 ## Validação funcional conjunta
 
@@ -68,8 +92,8 @@ Não mudar modelos/categorias dos Agents para contornar falhas de integração.
 ## Limpeza e proteção da versão publicada
 
 O comando oficial é `python manage.py expirar_analises`, no ambiente explicitamente
-autorizado. O bloqueio por prazo ocorre em 30 minutos; limpeza de abandonadas
-sem atividade exige executar o comando. Proposta registrada: execução a cada
+autorizado. O prazo inicial é de 30 minutos, renovado ao salvar correções até
+3 horas da criação; limpeza de abandonadas sem atividade exige executar o comando. Proposta registrada: execução a cada
 cinco minutos por executor autorizado. Agendamento/monitoramento não foram
 instalados; ficam na GR-50. Não há promessa de expurgo de backups/WAL.
 

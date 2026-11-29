@@ -24,7 +24,7 @@ O `config/settings.py` lê o `.env` com `python-dotenv` **sem sobrescrever** var
 | `DB_CONNECT_TIMEOUT` | Não | `10` (segundos, inteiro ≥ 1) | |
 | `DB_TEST_HOST`, `DB_TEST_NAME`, `DB_TEST_USER` | Para rodar testes com banco | host **local**; nome começa com `test_` e ≠ `DB_NAME` | PostgreSQL **local** descartável |
 | `DB_TEST_PORT`, `DB_TEST_PASSWORD`, `DB_TEST_CONNECT_TIMEOUT` | Não | `5432`, vazia (peer), `10` | |
-| `GEMINI_MODEL` | **Sim**, para processar PDFs | nome do modelo | Validada quando o `GeminiClient` é criado |
+| `GEMINI_MODEL` | **Sim**, para processar PDFs, consultar e atualizar o índice | nome do modelo | Validada quando o `GeminiClient` é criado |
 | `GEMINI_TIMEOUT_SEGUNDOS` | Não | `60` | Por tentativa |
 | `GEMINI_MAX_TENTATIVAS` | Não | `3` | |
 | `GEMINI_MODELO_EMBEDDING` | Não | `gemini-embedding-001` | Modelo do índice; `gemini-embedding-2` é recusado pelo cliente |
@@ -106,6 +106,11 @@ O script não configura embeddings; a indexação continua sendo uma ação sepa
 
 Migrations versionadas: `cadastros` 0001–0003, `documentos` 0001–0002, `financeiro` 0001–0008 e `consulta` 0001–0002. Para o RAG, `financeiro/0007` cria os itens e `0008` habilita RLS; `consulta/0001` cria os embeddings e `0002` habilita RLS. Sua aplicação é **manual em cada ambiente (PT-06)**, seguindo o processo abaixo; não se presume aplicação em QA/PROD.
 
+**Ordem obrigatória da N3:** aplicar as migrations aditivas antes do deploy da
+`main`: o código novo depende de `itens_notas_fiscais` e
+`embeddings_movimentos`. O roteiro de migrations de produção ainda precisa ser
+definido; o script de carga não o substitui.
+
 Processo (DQ-04, PT-06):
 
 1. Gerar a migration no PostgreSQL local e **revisar o SQL** (ex.: `python manage.py sqlmigrate app 000X`).
@@ -116,6 +121,14 @@ Processo (DQ-04, PT-06):
 6. **Não** adicionar `migrate` ao `build.sh`/`start.sh`.
 
 Migrations com gatilho ou SQL (`financeiro/0002`) têm reversão própria; a `cadastros/0003` (carga) **não apaga** nada ao reverter.
+
+**Índice e conexão:** "Atualizar índice" usa uma trava consultiva de sessão do
+PostgreSQL (`pg_try_advisory_lock`), mantida durante todos os lotes e liberada ao
+terminar (ou ao fechar a conexão). Use conexão de sessão, como o **Session Pooler
+do Supabase**, não o **Transaction Pooler**. Uma segunda atualização recebe
+`indice_ocupado` e não chama o Gemini. O orçamento de 120 s é conferido entre
+lotes; um lote em curso pode terminar depois dele. O prazo do navegador inclui
+esse lote e folga; seu vencimento não comprova que o servidor parou.
 
 ## 5. Ambientes
 

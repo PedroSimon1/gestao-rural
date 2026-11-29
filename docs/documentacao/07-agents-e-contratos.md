@@ -100,7 +100,7 @@ Sobre o legado:
 
 ## 5. `processar_pdf` e `montar_resultado` (`documentos/processamento.py`)
 
-`processar_pdf(pdf_bytes, gemini_api_key, *, extrator=None, classificador=None, versao_dados=1) → ResultadoProcessamento(resultado, justificativa)`.
+`processar_pdf(pdf_bytes, gemini_api_key, *, extrator=None, classificador=None, versao_dados=1, categorias=None) → ResultadoProcessamento(resultado, justificativa)`.
 A API mantém v1 por padrão; as rotas selecionam v2 explicitamente. `extrator`/`classificador` só são injetados em testes.
 `ResultadoProcessamento.situacao` = `AGUARDANDO_CLASSIFICACAO` se `tipo_despesa` é `null`, senão `CLASSIFICADA`.
 

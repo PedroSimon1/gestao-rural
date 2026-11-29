@@ -75,7 +75,7 @@ QA/PROD nem entrega no Classroom.
 | Django | 6.1.3 (`requirements.txt`) | Framework web, ORM, migrations, templates |
 | PostgreSQL | 18.6 no ambiente de testes local; Supabase em homologação/produção | Persistência (ADR-001) |
 | Psycopg | 3.3.6 (`psycopg[binary]`) | Driver PostgreSQL |
-| Google Gemini (`google-genai` 2.24.0) | Modelo definido por `GEMINI_MODEL` | Extração e classificação |
+| Google Gemini (`google-genai` 2.24.0) | Modelos definidos por `GEMINI_MODEL` e `GEMINI_MODELO_EMBEDDING` | Extração, classificação, resposta RAG e embeddings |
 | Pydantic | 2.13.5 | Schemas e validação das respostas dos Agents |
 | Gunicorn | 26.2.0 | Servidor de produção |
 | WhiteNoise | 6.12.0 | Arquivos estáticos em produção |

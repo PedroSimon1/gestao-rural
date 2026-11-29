@@ -1,7 +1,7 @@
 # Documentação do Sistema — Gestão Rural
 
 Documentação de referência do sistema **Gestão Rural**, escrita a partir do
-código integrado em `develop` (`71297a0`, PR #59, 24/11/2026) e dos documentos
+código integrado até 29/11/2026 (N2 e N3; base desta revisão: `f7974c3`) e dos documentos
 do projeto. Serve de base para entender o sistema antes de implementar uma
 funcionalidade nova ou corrigir algo.
 
@@ -19,9 +19,9 @@ funcionalidade nova ou corrigir algo.
 | 02 | [Arquitetura](02-arquitetura.md) | Camadas, apps, dependências entre módulos, estrutura de diretórios, ambientes |
 | 03 | [Requisitos](03-requisitos.md) | Requisitos funcionais (RF) e não funcionais (RNF), com situação real e rastreio |
 | 04 | [Regras de negócio](04-regras-de-negocio.md) | Regras oficiais (RN) e regras técnicas derivadas, com o ponto do código que as aplica |
-| 05 | [Fluxos](05-fluxos.md) | Login, processamento da nota, conferência, confirmação, conta manual, cadastros, ciclo de vida da análise |
+| 05 | [Fluxos](05-fluxos.md) | Login, nota, conferência, confirmação, conta manual, baixa de parcela, consultas financeiras/RAG, cadastros e ciclo da análise |
 | 06 | [Modelo de dados](06-modelo-de-dados.md) | Tabelas, campos, constraints, gatilho no PostgreSQL, migrations |
-| 07 | [Agents e contratos JSON](07-agents-e-contratos.md) | Gemini, Extrator, Classificador, JSON v1/v2, correções, códigos de erro |
+| 07 | [Agents e contratos JSON](07-agents-e-contratos.md) | Gemini, Extrator, Classificador, RAG, embeddings, JSON v1/v2, correções e erros |
 | 08 | [Interface e rotas](08-interface-e-rotas.md) | URLs, telas, formulários, mensagens e comportamentos de tela |
 | 09 | [Segurança e privacidade](09-seguranca-e-privacidade.md) | Controles existentes, dados pessoais, limites conhecidos |
 | 10 | [Configuração e operação](10-configuracao-e-operacao.md) | Variáveis, ambientes, execução local, migrations, publicação, rotinas |
@@ -44,7 +44,7 @@ mexer em regra ou persistência; **13** antes de começar qualquer tarefa.
 | [`docs/operacao/GuiaOperacaoN2.md`](../operacao/GuiaOperacaoN2.md) | Roteiro de operação e entrega | Resumido em [10](10-configuracao-e-operacao.md) |
 | [`docs/auditoria/`](../auditoria/) | Auditorias (GR-16 e 24/11/2026) | Achados consolidados em [12](12-pendencias-e-riscos.md) |
 | [`README.md`](../../README.md) | Instruções públicas de instalação e execução | Complementar a [10](10-configuracao-e-operacao.md) |
-| `ContextoFluxoGit.md` (**removido em 29/11/2026**) | Era o fluxo Git oficial | Fica no histórico do Git (`git show cba8512^:ContextoFluxoGit.md`); o resumo está no [`README.md`](../../README.md) e em [13](13-guia-do-desenvolvedor.md) |
+| `ContextoFluxoGit.md` (**removido em 29/11/2026**) | Era o fluxo Git oficial | Fica no histórico do Git (`git show cba8512^:ContextoFluxoGit.md`); o resumo está no [`README.md`](../../README.md) e em [10, seção 9](10-configuracao-e-operacao.md#9-fluxo-git-resumo) |
 
 Em caso de divergência, **o código e os testes prevalecem**; depois, os
 documentos mais recentes (esta pasta e os ADRs).

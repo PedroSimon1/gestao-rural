@@ -17,7 +17,7 @@ Legenda de situação: **Atendido** (implementado e testado localmente), **Parci
 | --- | --- | --- | --- | --- |
 | RF-01 | Receber o PDF de uma nota fiscal pela Web | BASE-01 | Atendido | `documentos/forms.py`, `validators.py`, `uploads.py`, `views_analises.analise_criar` |
 | RF-02 | Extrair fornecedor, faturado, número, data, itens, parcelas e valor total | BASE-01 | Atendido (testes com Gemini simulado; precisão com PDF real não homologada) | `agents/extrator/` |
-| RF-03 | Classificar o tipo de despesa por IA a partir dos itens | BASE-01 | Atendido (2 categorias); inconclusiva preserva a extração | `agents/classificador/`, `documentos/processamento.py` |
+| RF-03 | Classificar o tipo de despesa por IA a partir dos itens | BASE-01 | Atendido (categorias de DESPESA ativas do cadastro); inconclusiva preserva a extração | `agents/classificador/`, `documentos/categorias.py`, `documentos/processamento.py` |
 | RF-04 | Exibir o resultado (JSON, resumo, justificativa) | BASE-01 | Atendido (tela de conferência mostra "Dados extraídos originalmente") | `documentos/templates/documentos/conferencia.html` |
 | RF-05 | Consultar no banco se o **fornecedor** existe | FLU-01 | Atendido | `cadastros/consultas.consultar_pessoa` |
 | RF-06 | Consultar no banco se o **faturado** existe | FLU-02 | Atendido | idem |
@@ -47,7 +47,7 @@ Legenda de situação: **Atendido** (implementado e testado localmente), **Parci
 | ID | Dúvida | Decisão atual |
 | --- | --- | --- |
 | Q-01 | As telas CRUD completas de **todas** as funcionalidades "Manter/Registrar" são obrigatórias? | A equipe priorizou o fluxo da nota e **também** implementou os cadastros; o professor não respondeu |
-| Q-05 | Quais categorias valem, e como o Enum do Classificador corresponde ao cadastro? | O `codigo` espelha o Enum; só 2 categorias de DESPESA existem na carga inicial; categorias do cliente e de RECEITA sem lista aprovada |
+| Q-05 | Quais categorias de negócio valem? | Só 2 categorias de DESPESA na carga inicial; o Classificador recebe as categorias ativas do banco, sem Enum fixo para novos códigos; lista do cliente e de RECEITA sem aprovação |
 | Q-06 | O Classificador deve devolver mais de uma classificação por nota? | Sem decisão; hoje devolve uma |
 | Q-10 | Contas a receber entram no fluxo automático? | Não; só pelo fluxo manual |
 
@@ -55,14 +55,14 @@ Legenda de situação: **Atendido** (implementado e testado localmente), **Parci
 
 | ID | Requisito | Situação | Evidência |
 | --- | --- | --- | --- |
-| RNF-01 | Simplicidade visual e linguagem direta (usuários de baixa escolaridade) | Atendido na interface atual (telas em português, mensagens por código) | Templates, `MENSAGENS` em `views_confirmacao.py`, `SUGESTOES_ERRO` em `views.py` |
+| RNF-01 | Simplicidade visual e linguagem direta (usuários de baixa escolaridade) | Atendido na interface atual (telas em português, mensagens por código) | Templates, `MENSAGENS` em `documentos/mensagens_conferencia.py`, `SUGESTOES_ERRO` em `views.py` |
 | RNF-02 | Mínima intervenção manual | **Parcial**: extração e classificação são automáticas; a confirmação é manual por decisão (DQ-02); sem e-mail | Fluxo em [05](05-fluxos.md) |
 | RNF-03 | Mensagens claras, sem códigos técnicos nem dados internos | Atendido (mensagens fixas por código de erro; sem traceback, sem valores, sem documentos) | `ProcessamentoError`, `mensagem_validacao` |
 | RNF-04 | Consistência aritmética dos valores monetários | Atendido: `Decimal`, 2 casas, positivo, teto < R$ 10 bi; soma das parcelas = total, conferida também no banco | `financeiro/servicos.py`, gatilho `0002` |
 | RNF-05 | Sistema hospedado e acessível | **Não reverificado** (Render, registrado em 29/09/2026) | [10](10-configuracao-e-operacao.md) |
 | RNF-06 | Segurança de credenciais e da chave de IA | Atendido no código (ver [09](09-seguranca-e-privacidade.md)); HSTS/HTTPS e Data API do Supabase dependem de verificação humana | `config/settings.py`, `usuarios/demo.py` |
 | RNF-07 | Cadastros e registros financeiros nunca excluídos fisicamente | Atendido no código (ORM recusa `delete`; FKs `PROTECT`) | `SemExclusaoQuerySet`, `RegistroFinanceiro` |
-| RNF-08 | Tempo de processamento | **Sem métrica definida**; pior caso técnico ≈ 7 minutos com 1 worker | `start.sh`, `GEMINI_*` |
+| RNF-08 | Tempo de processamento | **Sem métrica definida**; pior caso técnico de um PDF ≈ 7 minutos, ocupando uma thread; padrão de 1 worker `gthread` com 4 threads, que se esgotam com 4 PDFs simultâneos | `start.sh`, `GEMINI_*`, `WEB_THREADS` |
 | RNF-09 | Custo zero de infraestrutura | **Pendente de confirmação** (Render Free; plano do Supabase a definir) | ADR-001 |
 | RNF-10 | **Integridade e concorrência**: duas confirmações simultâneas ou um reenvio não duplicam; inativação concorrente não passa entre validação e gravação | Atendido: `select_for_update`, índices únicos, transação única | `financeiro/servicos.py`, `documentos/analises.py` |
 | RNF-11 | **Privacidade**: nenhum PDF ou chave em disco/log; respostas dinâmicas sem cache; dados da nota apagados ao encerrar a análise | Atendido; limites conhecidos em [09](09-seguranca-e-privacidade.md) | `config/privacidade.py`, `documentos/uploads.py` |
