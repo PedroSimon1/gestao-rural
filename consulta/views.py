@@ -6,7 +6,7 @@ from usuarios.demo import demo_login_required
 
 from .forms import ConsultaForm, IndiceForm
 from .servico import (
-    MODOS, ConsultaError, atualizar_indice_com_chave, consultar, descrever_atualizacao,
+    MODO_SIMPLES, MODOS, ConsultaError, atualizar_indice_com_chave, consultar, descrever_atualizacao,
     situacao_do_indice,
 )
 
@@ -21,7 +21,6 @@ def _retirar_chave(form):
 
 def _pagina(request, contexto):
     contexto.setdefault("form", ConsultaForm())
-    contexto.setdefault("indice_form", IndiceForm())
     contexto.setdefault("indice", situacao_do_indice())
     return render(request, "consulta/consulta.html", contexto)
 
@@ -71,5 +70,12 @@ def consulta_indice(request):
         else:
             contexto["indice"] = depois
             contexto["indice_mensagem"] = descrever_atualizacao(antes, depois)
-    contexto["indice_form"] = form
+    else:
+        contexto["indice_erro"] = " ".join(mensagem for erros in form.errors.values() for mensagem in erros)
+    # O botão "Atualizar índice" envia o mesmo formulário da pergunta: devolve o que o usuário já tinha digitado.
+    modo = request.POST.get("modo")
+    contexto["form"] = ConsultaForm(initial={
+        "pergunta": request.POST.get("pergunta", ""),
+        "modo": modo if modo in MODOS else MODO_SIMPLES,
+    })
     return _pagina(request, contexto)

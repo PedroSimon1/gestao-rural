@@ -127,12 +127,12 @@ def _aviso_semantico(fontes):
 
 MODOS = {
     MODO_SIMPLES: Modo(
-        "Busca simples (palavras da pergunta)", _recuperar_simples, _aviso_simples,
+        "Busca simples", _recuperar_simples, _aviso_simples,
         "Procura as palavras da sua pergunta nos fornecedores, itens, categorias e número da nota. "
         "Boa quando você sabe o termo exato (ex.: vacina).",
     ),
     MODO_SEMANTICO: Modo(
-        "Busca semântica (por significado, com embeddings)", _recuperar_semantico, _aviso_semantico,
+        "Busca semântica", _recuperar_semantico, _aviso_semantico,
         "Procura pelo sentido da pergunta, não só pelas palavras (ex.: “alimentação do gado” "
         "encontra ração e sal mineral). Só vê as contas que já estão no índice, mais abaixo.",
     ),

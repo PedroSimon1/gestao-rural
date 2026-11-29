@@ -50,39 +50,24 @@ class TelaConsultaTests(DadosConsulta, TestCase):
         self.assertContains(resposta, 'name="modo"')
         self.assertNotContains(resposta, "Fontes consultadas")
 
-    def test_get_organiza_a_tela_em_passos_e_explica_cada_parte(self):
+    def test_get_reune_pergunta_forma_de_busca_e_chave_no_mesmo_bloco(self):
         html = self.client.get(self.url).content.decode()
-        for titulo in ("1. Sua pergunta", "2. Como buscar as contas", "3. Chave do Gemini", "Índice semântico"):
-            self.assertIn(titulo, html)
+        inicio = html.index('aria-label="Fazer uma pergunta"')
+        bloco = html[inicio:html.index("</section>", inicio)]
+        for trecho in ("<textarea", 'name="modo"', 'name="gemini_api_key"', ">Consultar</button>", "cartao--destaque"):
+            self.assertIn(trecho, html[inicio - 60:inicio + len(bloco)])
+        self.assertEqual(html.count(">Consultar</button>"), 1)
+        self.assertEqual(html.count('name="gemini_api_key"'), 1)
+        self.assertRegex(bloco, r'<textarea[^>]*placeholder="Pergunte sobre as contas…')
         self.assertNotIn("Como funciona", html)
         # Cada forma de busca traz o seu texto, ligado ao rádio por aria-describedby.
         for codigo in ("simples", "semantico"):
             self.assertRegex(html, rf'<input type="radio" name="modo" value="{codigo}"[^>]*aria-describedby="id_modo_\d_descricao"')
         self.assertIn("Procura as palavras da sua pergunta", html)
         self.assertIn("Procura pelo sentido da pergunta", html)
-        # Cada contagem do índice é explicada.
-        for explicacao in ("Total de contas lançadas.", "Prontas para a busca semântica.", "Contas novas, ainda fora da busca semântica.", "Alteradas depois de indexadas; serão refeitas ao atualizar."):
-            self.assertIn(explicacao, html)
-
-    def test_botao_consultar_fica_no_card_da_chave_e_o_indice_diz_o_que_faz(self):
-        html = self.client.get(self.url).content.decode()
-        inicio = html.index('aria-labelledby="titulo-passo-chave"')
-        card = html[inicio:html.index("</section>", inicio)]
-        # O envio da pergunta fica junto da chave do passo 3, no mesmo card e no mesmo formulário.
-        self.assertIn(">Consultar</button>", card)
-        self.assertIn('name="gemini_api_key"', card)
-        self.assertEqual(html.count(">Consultar</button>"), 1)
-        # O card do índice deixa claro que "Atualizar índice" não responde perguntas.
-        self.assertIn("só prepara a busca semântica; ele não responde perguntas", html)
-
-    def test_campo_da_pergunta_aparece_em_destaque_com_dica_de_onde_escrever(self):
-        html = self.client.get(self.url).content.decode()
-        inicio = html.index('aria-labelledby="titulo-passo-pergunta"')
-        card = html[inicio - 40:html.index("</section>", inicio)]
-        self.assertIn("cartao--destaque", card)
-        self.assertIn("Comece por aqui", card)
-        self.assertRegex(card, r'<textarea[^>]*class="formulario__campo campo-pergunta"')
-        self.assertRegex(card, r'<textarea[^>]*placeholder="Escreva aqui a sua pergunta…"')
+        # O índice vem depois, recolhido e sem repetir o botão de consulta.
+        self.assertLess(html.index("Fazer uma pergunta"), html.index("Índice semântico"))
+        self.assertIn("Não responde perguntas", html)
 
     def test_post_valido_mostra_resposta_escapada_com_quebras_e_fontes_com_link(self):
         racao = self.criar_nota(descricao="Sal mineral")
@@ -98,20 +83,25 @@ class TelaConsultaTests(DadosConsulta, TestCase):
         self.assertContains(resposta, f"Conta a pagar #{racao.pk} — Fornecedor Teste — R$ 1.250,40")
         self.assertContains(resposta, "sal (itens)")
         self.assertContains(resposta, "pontuação 4")
-        self.assertContains(resposta, "Forma de busca usada: Busca simples")
+        self.assertContains(resposta, "Busca simples")
         self.fabrica.assert_called_once_with(api_key=CHAVE)
 
-    def test_resposta_e_fontes_aparecem_organizadas(self):
+    def test_resposta_e_fontes_ficam_no_mesmo_bloco_abaixo_da_pergunta(self):
         racao = self.criar_nota(descricao="Sal mineral")
         resposta = self.post(ClienteFalso("Gastou R$ 1.250,40 (#%d)." % racao.pk))
         html = resposta.content.decode()
         self.assertEqual(resposta.status_code, 200)
-        self.assertIn(">Sua pergunta</span>" + PERGUNTA, html)
         self.assertIn("Resposta do Gemini", html)
         self.assertIn("1 conta consultada", html)
+        self.assertIn('<span class="etiqueta">Busca simples', html)
         self.assertIn('<ol class="fontes">', html)
         self.assertNotIn("<meter", html)
         self.assertIn("Pontuação é quantos termos da pergunta", html)
+        inicio = html.index('aria-labelledby="titulo-resposta"')
+        bloco = html[inicio:html.index("</section>", inicio)]
+        self.assertIn("Fontes consultadas (1)", bloco)
+        self.assertLess(html.index("Fazer uma pergunta"), inicio)
+        self.assertLess(inicio, html.index("Índice semântico"))
 
     def test_pergunta_permanece_no_campo_e_chave_nao(self):
         self.criar_nota()

@@ -329,7 +329,7 @@ class TelaSemanticaTests(NotasIndexaveis, TestCase):
     def test_rotas(self):
         self.assertEqual(self.url_indice, "/consulta/indice/")
 
-    def test_get_mostra_seletor_de_modo_estado_do_indice_e_formulario_de_atualizacao(self):
+    def test_get_mostra_seletor_de_modo_estado_do_indice_e_botao_de_atualizacao(self):
         self.criar_tres_notas()
         self.indexar(2)
         html = self.client.get(self.url).content.decode()
@@ -338,19 +338,25 @@ class TelaSemanticaTests(NotasIndexaveis, TestCase):
         self.assertRegex(html, r'<input type="radio" name="modo" value="semantico"')
         self.assertIn("Busca semântica", html)
         self.assertIn("Índice semântico", html)
+        self.assertIn("incompleto: 1 para atualizar", html)
         for rotulo, valor in (("Contas no sistema", 3), ("No índice", 2), ("Faltam entrar", 1), ("Mudaram", 0)):
-            self.assertRegex(html, rf"<dt>{rotulo}[^<]*</dt><dd>{valor}<small>")
-        self.assertIn("Atualizar índice", html)
-        formulario = re.search(r'<form\b[^>]*action="/consulta/indice/"[^>]*>.*?</form>', html, re.S).group(0)
-        self.assertRegex(formulario, r'<form\b[^>]*method="post"[^>]*data-submit-lock')
-        self.assertRegex(formulario, r'<input type="password"[^>]*name="gemini_api_key"|name="gemini_api_key"[^>]*type="password"')
-        self.assertRegex(formulario, r'<input[^>]*name="gemini_api_key"[^>]*autocomplete="off"')
-        self.assertNotRegex(formulario, r'name="gemini_api_key"[^>]*\bvalue=')
-        self.assertRegex(formulario, r'<label[^>]*for="id_indice_gemini_api_key"')
-        self.assertRegex(html, r'<form\b[^>]*action="/consulta/"[^>]*data-submit-lock')
+            self.assertRegex(html, rf"<dt>{rotulo}</dt><dd>{valor}</dd>")
+        # O botão do índice envia o mesmo formulário da pergunta, que tem a única chave da página.
+        botao = re.search(r'<button[^>]*formaction="/consulta/indice/"[^>]*>', html).group(0)
+        self.assertIn('form="form-consulta"', botao)
+        self.assertIn("formnovalidate", botao)
+        self.assertEqual(html.count('name="gemini_api_key"'), 1)
         ids = re.findall(r'\bid="([^"]+)"', html)
         self.assertEqual(sorted({i for i in ids if ids.count(i) > 1}), [])
-        self.assertIn("atualizar o índice", html)
+
+    def test_indice_em_dia_e_recolhido_e_aberto_depois_de_atualizar(self):
+        self.criar_tres_notas()
+        self.indexar(10)
+        html = self.client.get(self.url).content.decode()
+        self.assertIn("em dia: 3 de 3", html)
+        self.assertNotRegex(html, r'<details class="cartao indice"[^>]* open')
+        html = self.post_indice(ClienteSemanticoFalso()).content.decode()
+        self.assertRegex(html, r'<details class="cartao indice"[^>]* open')
 
     def test_estado_do_indice_indisponivel_nao_quebra_a_pagina(self):
         self.criar_tres_notas()
@@ -373,7 +379,7 @@ class TelaSemanticaTests(NotasIndexaveis, TestCase):
         self.assertContains(resposta, "Fontes consultadas")
         self.assertRegex(resposta.content.decode(), r"cosseno 1[,.]00")
         self.assertContains(resposta, "<meter")
-        self.assertContains(resposta, "Forma de busca usada: Busca semântica")
+        self.assertContains(resposta, "<span class=\"etiqueta\">Busca semântica</span>")
         self.assertContains(resposta, "Movimentos ainda fora do índice")
         self.fabrica.assert_called_once_with(api_key=CHAVE)
 
@@ -391,16 +397,16 @@ class TelaSemanticaTests(NotasIndexaveis, TestCase):
         self.criar_tres_notas()
         self.indexar(2)
         html = self.client.get(self.url).content.decode()
-        self.assertIn("Índice incompleto", html)
-        self.assertIn("1 ainda não entrou no índice", html)
-        self.assertNotIn("Índice em dia", html)
+        self.assertIn("incompleto: 1 para atualizar", html)
+        self.assertIn("etiqueta--atencao", html)
+        self.assertNotIn("em dia:", html)
         self.assertIn("resumo__item resumo__item--alerta", html)
 
         self.indexar(10)
         html = self.client.get(self.url).content.decode()
-        self.assertIn("Índice em dia", html)
-        self.assertIn("3 de 3 contas estão no índice", html)
-        self.assertNotIn("Índice incompleto", html)
+        self.assertIn("em dia: 3 de 3", html)
+        self.assertNotIn("etiqueta--atencao", html)
+        self.assertNotIn("incompleto:", html)
         self.assertNotIn("resumo__item--alerta", html)
 
     def test_um_clique_indexa_todos_os_lotes_e_mostra_mensagem_e_estado(self):
@@ -412,8 +418,8 @@ class TelaSemanticaTests(NotasIndexaveis, TestCase):
         self.assertContains(resposta, "Indexados agora: 3. Total no índice: 3 de 3; faltam 0.")
         self.assertContains(resposta, "O índice está completo.")
         self.assertNotContains(resposta, "novamente para continuar")
-        self.assertRegex(resposta.content.decode(), r"<dt>No índice</dt><dd>3<small>")
-        self.assertRegex(resposta.content.decode(), r"<dt>Faltam entrar</dt><dd>0<small>")
+        self.assertRegex(resposta.content.decode(), r"<dt>No índice</dt><dd>3</dd>")
+        self.assertRegex(resposta.content.decode(), r"<dt>Faltam entrar</dt><dd>0</dd>")
         self.fabrica.assert_called_once_with(api_key=CHAVE)
         self.assertEqual(len(cliente.chamadas), 2)
         self.assertEqual(EmbeddingMovimento.objects.count(), 3)
@@ -432,7 +438,7 @@ class TelaSemanticaTests(NotasIndexaveis, TestCase):
         self.assertContains(resposta, "O índice não foi atualizado")
         self.assertContains(resposta, "Indexados agora: 2. Total no índice: 2 de 3; faltam 1.")
         self.assertNotContains(resposta, "detalhe-interno-tela")
-        self.assertRegex(resposta.content.decode(), r"<dt>No índice</dt><dd>2<small>")
+        self.assertRegex(resposta.content.decode(), r"<dt>No índice</dt><dd>2</dd>")
         self.assertEqual(EmbeddingMovimento.objects.count(), 2)
 
     def test_atualizar_indice_aparece_na_regiao_de_mensagens(self):
@@ -494,10 +500,9 @@ class TelaSemanticaTests(NotasIndexaveis, TestCase):
                     resposta = enviar(cliente)
                     self.assertNotContains(resposta, CHAVE)
                     self.assertNotIn(CHAVE, repr(dict(self.client.session)))
-                    for chave_form in ("form", "indice_form"):
-                        formulario = resposta.context[chave_form]
-                        self.assertNotIn(CHAVE, repr(formulario.data))
-                        self.assertNotIn("gemini_api_key", getattr(formulario, "cleaned_data", {}))
+                    formulario = resposta.context["form"]
+                    self.assertNotIn(CHAVE, repr(formulario.data))
+                    self.assertNotIn("gemini_api_key", getattr(formulario, "cleaned_data", {}))
                     for contexto in resposta.context:
                         self.assertNotIn(CHAVE, repr(contexto.flatten()))
                     self.assertNotIn(CHAVE, repr(dict(resposta.headers)))
