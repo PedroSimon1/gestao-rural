@@ -1,12 +1,14 @@
 """Indexação explícita, incremental e em lotes dos textos estáveis."""
 
 import hashlib
+import logging
 import math
+from contextlib import contextmanager
 from dataclasses import dataclass
 from itertools import islice
 
 from django.conf import settings
-from django.db import transaction
+from django.db import DatabaseError, connection, transaction
 from django.db.models import OuterRef, Subquery
 
 from agents.gemini_client import GeminiRespostaInvalidaError, TAREFA_DOCUMENTO
@@ -17,6 +19,11 @@ from .texto import carregar_movimentos, texto_indexacao
 
 TAMANHO_BLOCO = 200
 LIMITE_MAXIMO_INDEXACAO = 100
+
+logger = logging.getLogger(__name__)
+
+# Qualquer inteiro fixo serve: só "Atualizar índice" usa esta trava consultiva do PostgreSQL.
+ID_DA_TRAVA_DE_ATUALIZACAO = 8_204_117
 
 
 class ConfiguracaoDoIndiceError(ValueError):
@@ -141,3 +148,25 @@ def atualizar_indice(cliente, limite: int) -> SituacaoIndice:
             update_fields=["dimensao", "vetor", "hash_texto", "atualizado_em"],
         )
     return situacao_indice()
+
+
+@contextmanager
+def trava_de_atualizacao():
+    """Trava consultiva de sessão do PostgreSQL: devolve se esta chamada obteve a exclusividade.
+
+    Depende de a conexão ser de sessão (o Session Pooler do Supabase); num pooler de transações a trava
+    não seria confiável. Se a conexão morrer, o PostgreSQL solta a trava sozinho.
+    """
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT pg_try_advisory_lock(%s)", [ID_DA_TRAVA_DE_ATUALIZACAO])
+        obtida = cursor.fetchone()[0]
+    try:
+        yield obtida
+    finally:
+        if obtida:
+            try:
+                with connection.cursor() as cursor:
+                    cursor.execute("SELECT pg_advisory_unlock(%s)", [ID_DA_TRAVA_DE_ATUALIZACAO])
+            except DatabaseError:
+                # Conexão perdida: o PostgreSQL já soltou a trava com a sessão.
+                logger.warning("Não foi possível soltar a trava de atualização do índice.")

@@ -33,6 +33,34 @@ class FormatarRespostaTests(SimpleTestCase):
         self.assertIn("<ol><li>primeiro</li><li>segundo</li></ol>", html)
         self.assertIn("<p>linha um<br>linha dois</p>", html)
 
+    def test_lista_numerada_separada_por_linhas_em_branco_nao_reinicia_a_numeracao(self):
+        html = formatar_resposta("1. primeiro\n\n2. segundo\n\n3. terceiro\n\nFim.")
+        self.assertEqual(html, "<ol><li>primeiro</li><li>segundo</li><li>terceiro</li></ol><p>Fim.</p>")
+
+    def test_lista_com_marcadores_separada_por_linha_em_branco_continua_uma_so(self):
+        html = formatar_resposta("* a\n\n* b")
+        self.assertEqual(html, "<ul><li>a</li><li>b</li></ul>")
+
+    def test_linha_em_branco_antes_de_paragrafo_ou_de_outro_tipo_de_lista_fecha_a_lista(self):
+        self.assertEqual(
+            formatar_resposta("1. a\n\ntexto\n\n2. b"),
+            '<ol><li>a</li></ol><p>texto</p><ol start="2"><li>b</li></ol>',
+        )
+        self.assertEqual(formatar_resposta("1. a\n\n* b"), "<ol><li>a</li></ol><ul><li>b</li></ul>")
+
+    def test_lista_numerada_que_nao_comeca_em_um_usa_start(self):
+        self.assertEqual(formatar_resposta("3. c\n4. d"), '<ol start="3"><li>c</li><li>d</li></ol>')
+
+    def test_linha_recuada_continua_o_item(self):
+        html = formatar_resposta("1. **Ração**\n   R$ 10,00 em 01/11\n2. Sal")
+        self.assertEqual(
+            html,
+            "<ol><li><strong>Ração</strong><br>R$ 10,00 em 01/11</li><li>Sal</li></ol>",
+        )
+
+    def test_negrito_com_italico(self):
+        self.assertEqual(formatar_resposta("***Atenção*** agora"), "<p><strong><em>Atenção</em></strong> agora</p>")
+
     def test_so_vira_link_o_numero_de_conta_que_e_fonte(self):
         html = formatar_resposta("Veja #189 e #5.", {189})
         self.assertIn('<a href="/financeiro/contas/189/" target="_blank" rel="noopener noreferrer">#189</a>', html)

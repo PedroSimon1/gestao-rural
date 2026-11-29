@@ -22,7 +22,7 @@ e nas auditorias (GR-16, de 27/10/2026, e de 24/11/2026 — [`docs/auditoria/Aud
 | ID | Dúvida | Quem decide | Situação |
 | --- | --- | --- | --- |
 | Q-01 | As telas CRUD completas de **todas** as funcionalidades "Manter/Registrar" são obrigatórias? | Professor / interpretação da equipe | Equipe priorizou o fluxo da nota e implementou os cadastros; **sem resposta do professor** |
-| Q-05 | Quais categorias valem? Como o Enum do Classificador corresponde ao cadastro? O cliente usa Insumos/Operacionais (DESPESA) e Venda produção (RECEITA); o código só tem 2 categorias de DESPESA | Equipe | Lista de categorias **não aprovada**; `codigo` espelha o Enum |
+| Q-05 | Quais categorias de negócio valem? O cliente usa Insumos/Operacionais (DESPESA) e Venda produção (RECEITA); a carga inicial traz 2 categorias de DESPESA | Equipe | Lista de negócio **não aprovada**; tecnicamente o Classificador recebe as categorias de DESPESA ativas do banco, sem exigir alteração de Enum para novos códigos |
 | Q-06 | O Classificador deve devolver mais de uma classificação por nota? | Equipe | Sem decisão |
 | Q-07 / Q-08 | Canal e chave de LLM do `Readme.txt` de entrega | Equipe/professor | Humano |
 | Q-09 | O "código da última atualização" é o hash completo, curto, tag? | Equipe/professor | Hoje: SHA completo de `RENDER_GIT_COMMIT` |
@@ -47,7 +47,7 @@ Severidade: **A** = tratar antes de publicar/entregar; **M** = importante; **B**
 | M-05 | M | F-6 e GR-39/49 abertas | Fechar com o responsável pelos serviços; agendar `expirar_analises` | Aberto |
 | M-06 | M | Sem RLS nas migrations; depende de a Data API do Supabase estar desativada | Conferir QA/PROD e registrar evidência; por precaução, habilitar RLS sem políticas | **Migration criada** (`financeiro/0005_habilitar_rls`, 39.6) e **aplicada na homologação** (39.7); falta produção e conferir a Data API (ação humana) |
 | B-01 | B | Documentação defasada (ver seção 5) | Corrigir | Parcial |
-| B-02 | B | Sem CI e sem cobertura | Workflow com serviço PostgreSQL rodando `check`, `makemigrations --check` e `test`; avaliar `ruff` | **Workflow criado** (39.3) e **passou no GitHub** (39.3.1, confirmado pelo usuário); sem cobertura nem `ruff` |
+| B-02 | B | Sem CI e sem cobertura | Workflow com PostgreSQL, verificações, testes e lint | **Workflow criado** (39.3) e **passou no GitHub** (39.3.1, confirmado pelo usuário); hoje inclui `ruff check .` e `pip-audit`; sem cobertura medida |
 | B-03 | B | Dados pessoais e envio a terceiro sem aviso/registro | ADR ou README com a decisão de privacidade | **Rascunho** em [ADR-002](../arquitetura/ADR-002-privacidade-dados-pessoais.md) (proposta; decisões abertas para a equipe) |
 | B-04 | B | Limpeza das análises sem agendamento | Executar `expirar_analises` periodicamente (proposta: a cada 5 min) | Aberto (GR-50): o comando já existe; falta agendar no Render (humano) |
 | B-05 | B | `requirements.txt` sem hashes; sem `LOGGING`; sem CSP; `media/` e `uploads/` locais vazios; comentário obsoleto em `settings.py` ("MVP da N2 - Etapa 1 sem banco…") | Limpeza e endurecimento | **Parcial** (39.4): `LOGGING`, comentário e quebra de linha final corrigidos; faltam hashes e CSP |
@@ -72,10 +72,9 @@ Nenhuma destas foi verificada pelas auditorias:
 | `ContextoProjeto.md` | **Removido em 29/11/2026.** Ele marcava RF-08 a RF-14 e RN-01 a RN-07 como "não implementado", trazia o JSON v1 antigo (2 validações; o v1 atual tem 3 e o v2 tem `documento_fiscal`, ver [07](07-agents-e-contratos.md)) e dizia que classificação inconclusiva "vira erro na tela" (hoje preserva a extração). A situação atual está em [03](03-requisitos.md), [04](04-regras-de-negocio.md) e [07](07-agents-e-contratos.md) |
 | `docs/arquitetura/ADR-001-supabase.md` | Contexto e implementação ainda falam em `DATABASES = {}` e em GR-33 "não integrada" |
 | `docs/requisitos/matriz-n2-etapa2.md` | Nota de 25/10 "não integrada" e referências a `f7786e8`/`aaa80cc` |
-| `README.md` e GR-16 | Citam `aaa80cc` e dizem que `origin/main` está em `f7786e8`; o prazo "27/10/2026" já passou |
+| GR-16 | Referências a `aaa80cc` e `f7786e8` são históricas; o README identifica o prazo de 27/10/2026 como encerrado |
 | `config/test_sem_banco.py` | Nome da Etapa 1; hoje testa garantias estruturais com banco |
-| `settings.py` (comentário de `INSTALLED_APPS`) | Fala em "sem banco de dados, sem admin, auth…" |
-| `VERSAO_SCHEMA` (Agents) | Constantes sem uso e comentário "ver 34.7" |
+| `VERSAO_SCHEMA` (Agents) | Constantes sem uso; não confundir com os contratos vigentes descritos em [07](07-agents-e-contratos.md) |
 
 ## 6. Riscos técnicos para quem implementa
 
@@ -89,10 +88,11 @@ Nenhuma destas foi verificada pelas auditorias:
 | Confiar na tela | A tela pode ser adulterada | Revalide no serviço (como `conferir_nota` e `registrar_movimento` fazem) |
 | Vazar dado sensível em erro/log | Mensagens com valores/documentos | Código estável + mensagem fixa |
 | Banco compartilhado | QA é compartilhado e coordenado | Nunca rode testes destrutivos, migrations ou SQL contra QA/PROD sem autorização |
-| 1 worker | PDF de minutos bloqueia o serviço | Considere o impacto antes de adicionar trabalho síncrono pesado |
+| Esgotamento das threads | O padrão é 1 worker `gthread` com 4 threads; um PDF longo ocupa uma, mas 4 PDFs simultâneos fazem o restante esperar | Dimensionar concorrência e conexões antes de adicionar trabalho síncrono pesado |
 | Agregações com top-k | Só até `RAG_TOP_K` movimentos entram no contexto; totais por mês/ano podem ficar imprecisos | Não tratar a resposta como relatório exaustivo nem como total contábil do banco |
 | Escala do índice JSON | Cosseno em Python percorre os vetores; escolha adequada apenas até poucos milhares, sem benchmark de capacidade aqui | Revisitar a decisão se passar de alguns milhares de vetores ou ~1 s por consulta (ADR-003) |
-| Índice parcial/desatualizado | Atualização é explícita; contas sem vetor ficam fora da busca semântica | Acompanhar o estado do índice na tela; "Atualizar índice" repete os lotes até zerar ou até 120 s (se parar antes, clique de novo) |
+| Índice parcial/desatualizado | Atualização é explícita; contas sem vetor ficam fora da busca semântica | Acompanhar a tela: lotes param ao zerar, atingir o orçamento de 120 s ou não reduzir pendências; um lote em curso pode ultrapassar o orçamento. Se restar trabalho, atualizar novamente |
 | Cota do Gemini | Consulta gera resposta; modo semântico também gera embedding da pergunta, e indexação envia lotes | Planejar a demonstração e a atualização do índice considerando a cota; erros de limite não significam consulta concluída |
 | Chave e histórico só no navegador | A chave e o histórico da tela Consultar vivem no DOM da página; o histórico não é salvo | Não prometa histórico persistente; recarregar apaga tudo (ADR-003 D-2, ainda proposta) |
 | Pergunta é conteúdo não confiável | O texto digitado entra no prompt (fora do bloco `<dados>`) e o contexto vem de PDFs e do banco | Mantenha a instrução de sistema e a delimitação; não ligue ferramentas ou ações ao resultado do RAG |
+| Duas atualizações simultâneas do índice | **Mitigado no código**: trava consultiva de sessão do PostgreSQL durante a atualização; a segunda recebe `indice_ocupado`, sem chamar o Gemini (M-01 da auditoria de 29/11/2026) | Manter conexão de sessão (Session Pooler, não Transaction Pooler); aguardar terminar antes de tentar novamente |

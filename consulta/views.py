@@ -7,7 +7,7 @@ from usuarios.demo import demo_login_required
 from .forms import ConsultaForm, IndiceForm
 from .servico import (
     MODO_SIMPLES, MODOS, ConsultaError, atualizar_indice_com_chave, consultar, descrever_atualizacao,
-    situacao_do_indice,
+    prazo_da_atualizacao, prazo_da_consulta, situacao_do_indice,
 )
 
 # Com este cabeçalho, o script da tela (consulta.js) recebe só um pedaço de HTML, sem recarregar a página;
@@ -18,10 +18,12 @@ TIPO_DO_FRAGMENTO = "X-Consulta-Resultado"
 
 def _retirar_chave(form):
     """O formulário vai ao template: a chave sai dele antes, mesmo com erros de validação."""
-    chave = form.cleaned_data.pop("gemini_api_key", None) if form.is_valid() else None
+    valido = form.is_valid()
+    # Com outro campo inválido, a chave (se válida) continua em cleaned_data: sai de lá também.
+    chave = form.cleaned_data.pop("gemini_api_key", None)
     form.data = form.data.copy()
     form.data.pop("gemini_api_key", None)
-    return chave
+    return chave if valido else None
 
 
 def _mensagens(form):
@@ -41,6 +43,8 @@ def _fragmento(request, template, contexto, tipo):
 def _pagina(request, contexto):
     contexto.setdefault("form", ConsultaForm())
     contexto.setdefault("indice", situacao_do_indice())
+    # Prazos (s) do fetch do consulta.js, calculados a partir dos timeouts do Gemini.
+    contexto.setdefault("prazos", {"consulta": prazo_da_consulta(), "indice": prazo_da_atualizacao()})
     return render(request, "consulta/consulta.html", contexto)
 
 

@@ -1,6 +1,6 @@
 # Índice Documental — Gestão Rural
 
-> Estado atual (29/11/2026): N2 Etapa 2 integrada e **N3 (consulta com RAG)** implementada; veja a seção 15. A auditoria de 24/11/2026 (seção 12) e a GR-16 de 27/10/2026 (seção 11) seguem como evidências datadas. `ContextoProjeto.md` e `ContextoFluxoGit.md` **foram removidos da árvore** (seção 15): onde aparecem abaixo, são referências históricas. A fonte de verdade é o código, os testes e [`documentacao/`](documentacao/README.md).
+> Estado atual (29/11/2026): N2 Etapa 2 integrada e **N3 (consulta com RAG)** implementada; veja as seções 15 e 16. A auditoria de **29/11/2026** (seção 16) é a mais recente; a de 24/11/2026 (seção 12) e a GR-16 de 27/10/2026 (seção 11) seguem como evidências datadas. `ContextoProjeto.md` e `ContextoFluxoGit.md` **foram removidos da árvore** (seção 15): onde aparecem abaixo, são referências históricas. A fonte de verdade é o código, os testes e [`documentacao/`](documentacao/README.md).
 
 ## 1. Identificação
 
@@ -26,8 +26,8 @@ Estes documentos não estão no Git e não devem ser versionados: os acadêmicos
 | o estado real do sistema                           | [`documentacao/README.md`](documentacao/README.md) (código e testes prevalecem) |
 | o que o professor pediu na Etapa 2                 | [`requisitos/matriz-n2-etapa2.md`](requisitos/matriz-n2-etapa2.md)        |
 | por que Supabase e não Neon                        | [`arquitetura/ADR-001-supabase.md`](arquitetura/ADR-001-supabase.md)      |
-| como a documentação é organizada e mantida         | [`organizacao/Plano_Organizacao_Documental_Gestao_Rural_N2_Etapa2.md`](organizacao/Plano_Organizacao_Documental_Gestao_Rural_N2_Etapa2.md) |
-| como integrar a documentação ao fluxo de trabalho  | [`organizacao/LEIA-ME-integracao.md`](organizacao/LEIA-ME-integracao.md)  |
+| como a documentação é organizada e mantida         | [`documentacao/README.md`, Manutenção](documentacao/README.md#manutenção-desta-documentação); o plano de organização é histórico |
+| como integrar a documentação ao fluxo de trabalho  | [`documentacao/README.md`, Manutenção](documentacao/README.md#manutenção-desta-documentação); o `LEIA-ME-integracao.md` é histórico |
 | quem faz o quê na Etapa 2, pacotes e tarefas do Jira | [`organizacao/Plano_Responsabilidades_N2_Etapa2.md`](organizacao/Plano_Responsabilidades_N2_Etapa2.md) |
 | como criar branches, commitar e abrir PRs          | fluxo `feature/*` → PR → `develop` → homologação → `main`, resumido no [`README.md`](../README.md); o `ContextoFluxoGit.md` foi removido (seção 15) |
 | como os componentes de Pedro e Gustavo se integram na GR-51 | [`contratos/ContratoIntegracaoGR51.md`](contratos/ContratoIntegracaoGR51.md) |
@@ -135,7 +135,7 @@ Classes de documentos que **nunca** podem ser publicadas no repositório (que é
 
 - Ao criar, mover, renomear ou arquivar um documento, atualize as seções 3 a 9 no mesmo commit.
 - Não registre conteúdo restrito aqui, só a existência da classe.
-- As regras gerais estão no [plano de organização](organizacao/Plano_Organizacao_Documental_Gestao_Rural_N2_Etapa2.md), seções 6 a 8.
+- As regras atuais estão em [Manutenção desta documentação](documentacao/README.md#manutenção-desta-documentação); o plano de organização registra orientações históricas.
 
 ## 11. Atualização integrada GR-16 — 27/10/2026
 
@@ -164,9 +164,9 @@ Achados que exigem ação antes de publicar: Django 6.1.1 sem as correções de
 segurança 6.1.2/6.1.3 (A-01). Nenhuma alteração de código ou dependência foi
 feita pela auditoria. `.env` e `README.txt` não foram lidos.
 
-## 13. Documentação do sistema — 24/11/2026
+## 13. Documentação do sistema — atualizada em 29/11/2026
 
-Pasta [`documentacao/`](documentacao/README.md): documentação de referência escrita a partir do código integrado (`71297a0`).
+Pasta [`documentacao/`](documentacao/README.md): referência do código integrado de N2 e N3 até 29/11/2026 (base desta revisão: `f7974c3`).
 Descreve o que existe; o planejado e os riscos aparecem marcados. Código e testes prevalecem em caso de divergência.
 
 | Documento | Finalidade |
@@ -209,3 +209,13 @@ Documentação da N3, escrita a partir do código integrado:
 | `carregar_demonstracao_producao.sh` (raiz) | Carga manual das 200 notas fictícias em produção; o roteiro de migrations de produção para a N3 ainda precisa ser definido |
 
 **Remoção.** Em 29/11/2026 o `ContextoProjeto.md` (registro histórico por tarefa) e o `ContextoFluxoGit.md` (fluxo Git) saíram da árvore (commit `cba8512`). O conteúdo continua no histórico do Git (`git show cba8512^:ContextoProjeto.md`). Os documentos datados que os citam (auditorias, planos de organização, contrato GR-51, ADRs, protótipos) preservam a referência como histórica: não os use como estado atual. O fluxo de Git segue o descrito no README: branch de tarefa → PR para `develop` → homologação → `main`.
+
+## 16. Auditoria de 29/11/2026
+
+Referência `73e461e`. Auditoria completa somente leitura, com a N3.
+
+| Documento | Finalidade |
+| --- | --- |
+| [Auditoria 29/11/2026](auditoria/Auditoria-2026-11-29.md) | Verificações executadas (1.486 testes OK, `ruff`, `pip-audit`, migrations), pontos fortes, achados A-01 a I por severidade e ações recomendadas |
+
+Achado que exige ação antes de publicar a N3: **não há roteiro de migrations de produção, e as migrations precisam entrar antes do deploy da `main`** (A-01). A auditoria não alterou código; as correções M-01, M-07, B-01 e as de documentação foram feitas depois (seção 8 do relatório, 1.503 testes OK); A-01 segue aberto. `.env` e `README.txt` não foram lidos.

@@ -198,6 +198,17 @@ class TelaConsultaTests(DadosConsulta, TestCase):
         self.assertContains(resposta, "Digite a pergunta.")
         self.assertNotContains(resposta, CHAVE)
 
+    def test_formulario_invalido_nao_leva_a_chave_ao_contexto(self):
+        for dados in ({"pergunta": ""}, {"modo": "inexistente"}):
+            with self.subTest(dados=dados):
+                resposta = self.post(gemini_api_key=CHAVE, **dados)
+                formulario = resposta.context["form"]
+                self.assertFalse(formulario.is_valid())
+                self.assertNotIn("gemini_api_key", formulario.cleaned_data)
+                self.assertNotIn(CHAVE, repr(formulario.data))
+                for contexto in resposta.context:
+                    self.assertNotIn(CHAVE, repr(contexto.flatten()))
+
     def test_sem_login_redireciona_ao_login_sem_chamar_o_servico(self):
         anonimo = Client()
         with mock.patch("consulta.servico.GeminiClient") as fabrica:

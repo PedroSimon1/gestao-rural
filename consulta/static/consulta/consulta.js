@@ -29,6 +29,9 @@
   var limpar = historico.querySelector("[data-limpar-historico]");
   var notaDaChave = form.querySelector("[data-nota-chave]");
   var ocupado = false;
+  // Prazos do fetch (segundos), calculados pelo servidor a partir dos timeouts do Gemini.
+  var prazoConsulta = Number(form.getAttribute("data-prazo-consulta")) || 410;
+  var prazoIndice = Number(form.getAttribute("data-prazo-indice")) || 340;
 
   if (notaDaChave) {
     notaDaChave.hidden = false;
@@ -115,13 +118,14 @@
     ocupado = true;
     travar(botao);
     var acao = botao.getAttribute("formaction") || form.getAttribute("action");
+    var prazo = botao.getAttribute("formaction") ? prazoIndice : prazoConsulta;
     try {
       var resposta = await fetch(acao, {
         method: "POST",
         body: new FormData(form),
         headers: { "X-Consulta-Fragmento": "1" },
         credentials: "same-origin",
-        signal: window.AbortSignal && AbortSignal.timeout ? AbortSignal.timeout(300000) : undefined,
+        signal: window.AbortSignal && AbortSignal.timeout ? AbortSignal.timeout(prazo * 1000) : undefined,
       });
       var tipo = resposta.headers.get("X-Consulta-Resultado");
       if (!resposta.ok || !tipo) {
@@ -132,6 +136,8 @@
     } catch (falha) {
       if (falha && falha.message === "sessao") {
         mostrarErro(aviso("Sua sessão expirou", "Recarregue a página e entre de novo. O histórico e a chave desta página serão apagados."));
+      } else if (falha && falha.name === "TimeoutError") {
+        mostrarErro(aviso("A resposta demorou demais", "O servidor passou do prazo desta tela e pode ainda estar processando. Espere um pouco antes de tentar de novo (recarregar a página apaga o histórico e a chave)."));
       } else {
         mostrarErro(aviso("Não foi possível concluir", "Verifique a conexão e tente de novo. Se continuar, recarregue a página (o histórico e a chave serão apagados)."));
       }

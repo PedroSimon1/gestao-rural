@@ -53,7 +53,7 @@ if _render_hostname:
 # HTTPS
 # O Render termina o TLS no proxy e informa o protocolo original neste
 # cabeçalho; sem ele, o Django veria HTTP e recusaria o CSRF do login.
-# HSTS e redirecionamento HTTP→HTTPS ficam com a plataforma (ver 34.7).
+# HSTS e redirecionamento HTTP→HTTPS ficam com a plataforma (ver docs/documentacao/10-configuracao-e-operacao.md, seção 6).
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 # Cookies só por HTTPS em produção; em desenvolvimento (DEBUG=True) o login

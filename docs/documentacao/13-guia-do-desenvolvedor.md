@@ -16,15 +16,17 @@ Leia antes de começar uma funcionalidade nova ou uma correção. É um mapa de 
 | Quero… | Mexa em | Cuidados |
 | --- | --- | --- |
 | Mudar o **prompt**, o modelo ou o schema de extração | `agents/extrator/agent.py`, `schemas.py`, `schemas_v2.py` | O schema é também o `response_schema` do Gemini; mexer em versão mexe no contrato JSON (ver [07](07-agents-e-contratos.md)) e em `documentos/test_contrato_agents.py` |
-| Mudar categorias do Classificador | `agents/classificador/schemas.py` (`TipoDespesa`), prompt e `cadastros` | O `codigo` do cadastro espelha o Enum; exige decisão (Q-05) e carga/migration de dados |
+| Mudar categorias do Classificador | Cadastro de Classificações; `documentos/categorias.py` e `agents/classificador/agent.py` para mudar a seleção/instrução | Lê DESPESA ativa do banco; categoria nova não exige código nem migration. Descrição orienta a IA; lista de negócio segue sem aprovação (Q-05) |
 | Mudar o **upload** do PDF | `documentos/validators.py`, `uploads.py`, `forms.py` | O limite vale pelos bytes recebidos; nada pode ir a disco |
 | Mudar o que a **conferência** mostra/permite corrigir | `documentos/interface_conferencia.py`, `forms_conferencia.py`, `forms_fiscais.py`, `correcoes.py`, `conferencia.py`, templates | **Campo corrigível novo** precisa de: validador em `CAMPOS_CORRIGIVEIS`, tratamento em `conferencia._extraidos/_combinar`, campo no form e no template, e testes (F-2 e F-3) |
-| Mudar regras da **nota** (problemas, identidade) | `documentos/conferencia.py`, `financeiro/identidade_fiscal.py` | Devolva **código + campo**, nunca valores; atualize `MENSAGENS` em `views_confirmacao.py` |
-| Mudar o **lançamento** | `documentos/lancamento_nota.py`, `financeiro/servicos.py`, `documentos/analises.confirmar_analise` | Transação única; ordem F-3 → F-4 → movimento → identidade; teste de rollback e de concorrência |
+| Mudar regras da **nota** (problemas, identidade) | `documentos/conferencia.py`, `financeiro/identidade_fiscal.py` | Devolva **código + campo**, nunca valores; atualize `MENSAGENS` em `documentos/mensagens_conferencia.py` |
+| Mudar o **lançamento** | `documentos/lancamento_nota.py`, `financeiro/servicos.py`, `documentos/analises.confirmar_analise` | Transação única; ordem F-3 → F-4 → movimento/parcelas → identidade → itens; teste de rollback e de concorrência |
 | Mudar **pessoas/papéis** | `cadastros/models.py`, `resolucao.py`, `consultas.py`, `pendentes.py`, `views.py` | Identificação **só por documento**; nada reativa sozinho; `PROTECT` e sem exclusão |
 | Mudar **classificações** | `cadastros/models.py`, `forms_classificacoes.py`, `views_classificacoes.py` | `tipo` e `codigo` imutáveis |
 | Mudar **contas manuais** | `financeiro/manual.py`, `forms_manuais.py`, `views_manuais.py`, `conta_manual.js` | Idempotência por UUID + token assinado; a validação final é do serviço |
 | Mudar **consulta de contas** | `financeiro/manual.listar_movimentos`, `views_consultas.py`, `forms_consultas.py` | Só leitura; 2 consultas para qualquer tamanho de página; `CONFIRMADO` ≠ `ATIVO` |
+| Mudar **consulta RAG e índice** | `consulta/servico.py`, `recuperacao_simples.py`, `recuperacao_vetorial.py`, `indexacao.py`, `texto.py`, `agents/rag/agent.py` | Índice explícito; sem CPF/CNPJ no contexto; resposta não executa ações; tela em `consulta/views.py`, templates e `static/consulta/consulta.js` |
+| Mudar **carga de demonstração** | `documentos/demonstracao.py`, `documentos/management/commands/carregar_demonstracao.py`, `carregar_demonstracao_producao.sh` | Dados fictícios, permanentes e idempotentes; simular antes; sem migrations automáticas nem Gemini; índice é separado |
 | Mudar **login/sessão** | `usuarios/demo.py`, `views.py`, `config/settings.py` | Login e logout nunca podem falhar por causa do banco; `session.flush()` só depois de descartar as análises |
 | Mudar **configuração** | `config/settings.py`, `build.sh`, `start.sh` | Mudança de produção exige autorização específica; teste em subprocesso (`config/test_producao.py`) |
 | Adicionar **rota** | `*/urls.py` + view | `@demo_login_required`, método permitido, CSRF, recusar campos extras; atualize [08](08-interface-e-rotas.md) |
@@ -62,12 +64,12 @@ Leia antes de começar uma funcionalidade nova ou uma correção. É um mapa de 
 
 ### 5.1 Novo código de erro de regra
 1. Levante `ValidationError(..., code="meu_codigo")` no serviço.
-2. Adicione a mensagem fixa à tabela da view (`MENSAGENS` em `views_confirmacao.py`, ou o dicionário equivalente).
+2. Adicione a mensagem fixa a `MENSAGENS` em `documentos/mensagens_conferencia.py`, ou ao dicionário equivalente do fluxo.
 3. Teste o caso: o `code` e a mensagem (sem valores).
 4. Atualize [04](04-regras-de-negocio.md).
 
-### 5.2 Nova regra financeira (ex.: cancelar movimento, baixar parcela)
-1. **Há contrato aprovado?** Cancelamento e baixa **não têm**. Pare e consulte a equipe; registre a decisão.
+### 5.2 Nova regra financeira (ex.: cancelar movimento)
+1. **Há contrato aprovado?** Cancelamento **não tem**. A baixa simples já foi aprovada (D1) e está em `financeiro/pagamentos.py`, acionada por `parcela_pagamento`; pagamento parcial e histórico não existem. Para operação nova, consulte a equipe e registre a decisão.
 2. Operação **própria** (não `update()` direto), em `financeiro/` (serviço), com transação, bloqueio e idempotência.
 3. Ajuste a imutabilidade (`campos_imutaveis`) só se o contrato exigir; mantenha o gatilho de soma coerente.
 4. Migration (se houver), com plano de aplicação manual por ambiente.
