@@ -1,0 +1,44 @@
+{% comment %}
+  Bloco "Índice semântico" (recolhido; abre depois de uma atualização). Contexto: indice, indice_mensagem, indice_erro.
+  Também é o fragmento devolvido ao consulta.js ao atualizar o índice.
+{% endcomment %}<details class="cartao indice" id="indice"{% if indice_mensagem or indice_erro %} open{% endif %}>
+  <summary>
+    <strong id="titulo-indice">Índice semântico</strong>
+    {% if not indice %}
+      <span class="etiqueta etiqueta--atencao">indisponível</span>
+    {% elif indice.total == 0 %}
+      <span class="etiqueta">sem contas ainda</span>
+    {% elif indice.pendentes or indice.desatualizados %}
+      <span class="etiqueta etiqueta--atencao">incompleto: {{ indice.pendentes|add:indice.desatualizados }} para atualizar</span>
+    {% else %}
+      <span class="etiqueta etiqueta--ok">em dia: {{ indice.indexados }} de {{ indice.total }}</span>
+    {% endif %}
+  </summary>
+
+  <p class="texto-apoio">A busca semântica só encontra as contas que estão neste índice, o catálogo em que o Gemini guarda o significado de cada conta. Atualize depois de lançar contas novas.</p>
+
+  {% if indice %}
+    <dl class="resumo resumo--compacto">
+      <div class="resumo__item"><dt>Contas no sistema</dt><dd>{{ indice.total }}</dd></div>
+      <div class="resumo__item"><dt>No índice</dt><dd>{{ indice.indexados }}</dd></div>
+      <div class="resumo__item{% if indice.pendentes %} resumo__item--alerta{% endif %}"><dt>Faltam entrar</dt><dd>{{ indice.pendentes }}</dd></div>
+      <div class="resumo__item{% if indice.desatualizados %} resumo__item--alerta{% endif %}"><dt>Mudaram</dt><dd>{{ indice.desatualizados }}</dd></div>
+    </dl>
+  {% else %}
+    {% include "documentos/_aviso.html" with tipo="atencao" titulo="Estado do índice indisponível" texto="A configuração do índice semântico está inválida. Avise a equipe." %}
+  {% endif %}
+
+  <div aria-live="polite">
+    {% if indice_mensagem %}
+      {% include "documentos/_aviso.html" with tipo="ok" titulo="Índice atualizado" texto=indice_mensagem %}
+    {% endif %}
+    {% if indice_erro %}
+      {% include "documentos/_aviso.html" with tipo="erro" titulo="O índice não foi atualizado" texto=indice_erro %}
+    {% endif %}
+  </div>
+
+  <div class="indice-atualizar">
+    <button type="submit" form="form-consulta" formaction="{% url 'consulta_indice' %}" formnovalidate class="botao botao--secundario" data-submit-texto="Atualizando...">Atualizar índice</button>
+    <span class="dica">Usa a chave do campo acima e indexa tudo o que falta, lote a lote. Não responde perguntas.</span>
+  </div>
+</details>

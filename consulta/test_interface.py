@@ -58,7 +58,7 @@ class TelaConsultaTests(DadosConsulta, TestCase):
             self.assertIn(trecho, html[inicio - 60:inicio + len(bloco)])
         self.assertEqual(html.count(">Consultar</button>"), 1)
         self.assertEqual(html.count('name="gemini_api_key"'), 1)
-        self.assertRegex(bloco, r'<textarea[^>]*placeholder="Pergunte sobre as contas…')
+        self.assertRegex(bloco, r'<textarea[^>]*placeholder="Escreva sua pergunta aqui…')
         self.assertNotIn("Como funciona", html)
         # Cada forma de busca traz o seu texto, ligado ao rádio por aria-describedby.
         for codigo in ("simples", "semantico"):
@@ -79,7 +79,7 @@ class TelaConsultaTests(DadosConsulta, TestCase):
         self.assertContains(resposta, "Total &lt;b&gt;R$ 1.250,40&lt;/b&gt;<br>segunda linha")
         self.assertNotContains(resposta, "<b>R$ 1.250,40</b>")
         self.assertContains(resposta, "Fontes consultadas")
-        self.assertContains(resposta, f'<a href="{reverse("conta_detalhe", args=[racao.pk])}">')
+        self.assertContains(resposta, f'<a href="{reverse("conta_detalhe", args=[racao.pk])}" target="_blank" rel="noopener noreferrer">')
         for trecho in (f"Conta a pagar #{racao.pk}</a>", "Fornecedor Teste", "R$ 1.250,40"):
             self.assertContains(resposta, trecho)
         self.assertContains(resposta, "sal (itens)")
@@ -98,8 +98,8 @@ class TelaConsultaTests(DadosConsulta, TestCase):
         self.assertIn('<ol class="fontes">', html)
         self.assertNotIn("<meter", html)
         self.assertIn("Pontuação é quantos termos da pergunta", html)
-        inicio = html.index('aria-labelledby="titulo-resposta"')
-        bloco = html[inicio:html.index("</section>", inicio)]
+        inicio = html.index('<article class="turno"')
+        bloco = html[inicio:html.index("</article>", inicio)]
         self.assertIn('Fontes consultadas <span class="contador">1</span>', bloco)
         self.assertLess(html.index("Fazer uma pergunta"), inicio)
         self.assertLess(inicio, html.index("Índice semântico"))
@@ -202,3 +202,86 @@ class TelaConsultaTests(DadosConsulta, TestCase):
         self.assertIn(f'<a href="{self.url}" aria-current="page">Consultar</a>', html)
         outra = self.client.get(reverse("contas")).content.decode()
         self.assertIn(f'<a href="{self.url}">Consultar</a>', outra)
+
+
+@override_settings(**CREDENCIAIS_TESTE)
+class ChatSemRecarregarTests(DadosConsulta, TestCase):
+    """Respostas em fragmento para o consulta.js: um turno, um erro ou o índice, nunca a página inteira."""
+
+    def setUp(self):
+        super().setUp()
+        autenticar_demo(self.client)
+        self.url = reverse("consulta")
+
+    def post(self, cliente=None, **alteracoes):
+        cliente = cliente or ClienteFalso("Gastou R$ 1.250,40 (#1).")
+        with mock.patch("consulta.servico.GeminiClient", return_value=cliente) as fabrica:
+            resposta = self.client.post(self.url, _dados(**alteracoes), headers={"X-Consulta-Fragmento": "1"})
+        self.fabrica = fabrica
+        return resposta
+
+    def test_pagina_carrega_o_script_e_os_pontos_de_encaixe_do_historico(self):
+        html = self.client.get(self.url).content.decode()
+        self.assertIn("consulta/consulta.js", html)
+        for ponto in ('id="turnos"', 'id="consulta-erro"', "data-limpar-historico", "data-consultar", 'id="historico"'):
+            self.assertIn(ponto, html)
+        self.assertRegex(html, r'<section class="historico" id="historico"[^>]* hidden')
+
+    def test_pergunta_vira_um_turno_sem_a_pagina_inteira_e_sem_a_chave(self):
+        racao = self.criar_nota(descricao="Sal mineral")
+        resposta = self.post(ClienteFalso("Gastou R$ 1.250,40 (#%d)." % racao.pk))
+        html = resposta.content.decode()
+        self.assertEqual(resposta.status_code, 200)
+        self.assertEqual(resposta["X-Consulta-Resultado"], "turno")
+        self.assertTrue(html.lstrip().startswith('<article class="turno"'))
+        self.assertNotIn("<html", html)
+        self.assertNotIn("Índice semântico", html)
+        self.assertNotIn(CHAVE, html)
+        self.assertIn(f"Você perguntou</span>{PERGUNTA}", html)
+        self.assertIn("Resposta do Gemini", html)
+        self.assertIn(f'href="{reverse("conta_detalhe", args=[racao.pk])}" target="_blank"', html)
+        self.fabrica.assert_called_once_with(api_key=CHAVE)
+
+    def test_pergunta_do_usuario_e_escapada_no_turno(self):
+        self.criar_nota(descricao="Sal mineral")
+        html = self.post(pergunta="<img src=x onerror=alert(1)> sal").content.decode()
+        self.assertNotIn("<img src=x", html)
+        self.assertIn("&lt;img src=x onerror=alert(1)&gt; sal", html)
+
+    def test_erro_do_gemini_vira_aviso_sem_detalhes_internos(self):
+        self.criar_nota()
+        cliente = ClienteFalso(erro=GeminiAPIError("detalhe-interno-tela", status_code=429))
+        with self.assertLogs("consulta.servico", "WARNING"):
+            resposta = self.post(cliente)
+        html = resposta.content.decode()
+        self.assertEqual(resposta["X-Consulta-Resultado"], "erro")
+        self.assertIn('role="alert"', html)
+        self.assertIn("A consulta não foi concluída", html)
+        self.assertIn("limite de uso da Gemini API Key", html)
+        self.assertNotIn("detalhe-interno-tela", html)
+        self.assertNotIn('<article class="turno"', html)
+
+    def test_campo_invalido_vira_aviso_e_nao_chama_o_gemini(self):
+        self.criar_nota()
+        resposta = self.post(pergunta="")
+        html = resposta.content.decode()
+        self.assertEqual(resposta["X-Consulta-Resultado"], "erro")
+        self.assertIn("Confira os campos", html)
+        self.assertIn("Digite a pergunta.", html)
+        self.fabrica.assert_not_called()
+
+    def test_sem_o_cabecalho_a_resposta_continua_sendo_a_pagina_inteira(self):
+        self.criar_nota()
+        with mock.patch("consulta.servico.GeminiClient", return_value=ClienteFalso("Resposta (#1).")):
+            resposta = self.client.post(self.url, _dados())
+        self.assertNotIn("X-Consulta-Resultado", resposta)
+        self.assertContains(resposta, "<html")
+        self.assertContains(resposta, '<article class="turno"')
+
+    def test_sem_login_o_pedido_de_fragmento_redireciona_ao_login(self):
+        anonimo = Client()
+        with mock.patch("consulta.servico.GeminiClient") as fabrica:
+            resposta = anonimo.post(self.url, _dados(), headers={"X-Consulta-Fragmento": "1"})
+        self.assertRedirects(resposta, reverse("login"), fetch_redirect_response=False)
+        self.assertNotIn("X-Consulta-Resultado", resposta)
+        fabrica.assert_not_called()

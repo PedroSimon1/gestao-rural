@@ -41,7 +41,7 @@ class ConsultaForm(forms.Form):
         widget=forms.Textarea(attrs={
             "class": "formulario__campo campo-pergunta",
             "rows": 3,
-            "placeholder": "Pergunte sobre as contas… Ex.: quanto gastei com ração neste ano?",
+            "placeholder": "Escreva sua pergunta aqui…",
         }),
         error_messages={
             "required": "Digite a pergunta.",
@@ -58,7 +58,7 @@ class ConsultaForm(forms.Form):
             "invalid_choice": "Escolha uma forma de busca válida.",
         },
     )
-    gemini_api_key = _campo_da_chave("A chave vale só para esta ação e não é armazenada.")
+    gemini_api_key = _campo_da_chave("A chave nunca é armazenada no servidor.")
 
 
 class IndiceForm(forms.Form):

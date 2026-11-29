@@ -21,7 +21,7 @@ A N3 pede uma tela para perguntas sobre o banco de dados, com resposta elaborada
 | ID | Decisão | Alternativas descartadas |
 | --- | --- | --- |
 | D-1 | Vetores em `JSONField` no próprio PostgreSQL; cosseno calculado em Python puro | pgvector (extensão e dependência novas), FAISS/Chroma (disco efêmero no Render) |
-| D-2 | A Gemini API Key continua informada na tela a cada uso e nunca armazenada (D6 do projeto) | variável de ambiente no servidor; guardar na sessão |
+| D-2 | A Gemini API Key continua informada na tela e nunca é armazenada no servidor (D6 do projeto). Atualizado em 29/11/2026: é digitada uma vez por página aberta e fica só na memória do navegador (campo da tela, sem `localStorage` nem `sessionStorage`), sendo reenviada a cada pedido; fechar ou recarregar a página a apaga | variável de ambiente no servidor; guardar na sessão |
 | D-3 | Indexação por ação explícita ("Atualizar índice"), em lotes limitados (`RAG_LOTE_INDEXACAO`); a consulta semântica avisa quantos movimentos ainda não têm índice | indexar dentro da consulta (risco de estourar o timeout do worker único e a cota do Gemini) |
 | D-4 | Itens da nota persistidos em `itens_notas_fiscais` (`ItemNotaFiscal`); notas lançadas antes da mudança não têm itens e não há como recuperá-los (o PDF não é guardado) | `JSONField` na nota; não persistir |
 | D-5 | Uma tela `/consulta/` com seletor de modo (Simples ou Semântica) | duas telas; comparação lado a lado |

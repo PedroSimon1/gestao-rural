@@ -441,6 +441,32 @@ class TelaSemanticaTests(NotasIndexaveis, TestCase):
         self.assertRegex(resposta.content.decode(), r"<dt>No índice</dt><dd>2</dd>")
         self.assertEqual(EmbeddingMovimento.objects.count(), 2)
 
+    def test_atualizar_indice_por_fragmento_devolve_so_o_bloco_do_indice(self):
+        self.criar_tres_notas()
+        with mock.patch("consulta.servico.GeminiClient", return_value=ClienteSemanticoFalso()):
+            resposta = self.client.post(
+                self.url_indice, {"gemini_api_key": CHAVE}, headers={"X-Consulta-Fragmento": "1"},
+            )
+        html = resposta.content.decode()
+        self.assertEqual(resposta["X-Consulta-Resultado"], "indice")
+        self.assertTrue(html.lstrip().startswith('<details class="cartao indice" id="indice" open'))
+        self.assertNotIn("<html", html)
+        self.assertNotIn(CHAVE, html)
+        self.assertIn("Indexados agora: 3. Total no índice: 3 de 3; faltam 0.", html)
+        self.assertIn("em dia: 3 de 3", html)
+        self.assertEqual(EmbeddingMovimento.objects.count(), 3)
+
+    def test_atualizar_indice_por_fragmento_sem_chave_mostra_o_erro_no_bloco(self):
+        self.criar_tres_notas()
+        with mock.patch("consulta.servico.GeminiClient") as fabrica:
+            resposta = self.client.post(
+                self.url_indice, {"gemini_api_key": ""}, headers={"X-Consulta-Fragmento": "1"},
+            )
+        self.assertEqual(resposta["X-Consulta-Resultado"], "indice")
+        self.assertContains(resposta, "Informe a Gemini API Key.")
+        self.assertContains(resposta, "O índice não foi atualizado")
+        fabrica.assert_not_called()
+
     def test_atualizar_indice_aparece_na_regiao_de_mensagens(self):
         self.criar_tres_notas()
         html = self.post_indice(ClienteSemanticoFalso()).content.decode()

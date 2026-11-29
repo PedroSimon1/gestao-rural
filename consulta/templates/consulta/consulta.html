@@ -1,7 +1,8 @@
 {% extends "documentos/base.html" %}
-{% load resposta %}
+{% load static %}
 
 {% block titulo %}Consultar — Gestão Rural{% endblock %}
+{% block head_extra %}{{ block.super }}<script src="{% static 'consulta/consulta.js' %}" defer></script>{% endblock %}
 
 {% block conteudo %}
   {% include "documentos/_cabecalho_pagina.html" with titulo="Consultar" apoio="Pergunte sobre as contas cadastradas e receba a resposta escrita pelo Gemini." %}
@@ -33,14 +34,14 @@
           {{ form.gemini_api_key }}
         </div>
 
-        <button type="submit" class="botao compositor__enviar">Consultar</button>
+        <button type="submit" class="botao compositor__enviar" data-consultar>Consultar</button>
       </div>
 
       <div class="compositor__notas">
         {% for radio in form.modo %}
           <p class="modo-dica" id="{{ radio.id_for_label }}_descricao" data-modo="{{ radio.data.value }}"><strong>{{ radio.choice_label }}:</strong> {{ radio.data.descricao }}{% if radio.data.value == "semantico" %} Atualize o índice no fim da página.{% endif %}</p>
         {% endfor %}
-        <p class="dica" id="{{ form.gemini_api_key.auto_id }}_helptext"><strong>Chave:</strong> {{ form.gemini_api_key.help_text }}</p>
+        <p class="dica" id="{{ form.gemini_api_key.auto_id }}_helptext"><strong>Chave:</strong> {{ form.gemini_api_key.help_text }}<span data-nota-chave hidden> Digitada uma vez, fica só nesta página, enquanto ela estiver aberta.</span></p>
       </div>
       {{ form.modo.errors }}
       {{ form.gemini_api_key.errors }}
@@ -52,103 +53,22 @@
     </section>
   </form>
 
-  {% if erro %}
-    {% include "documentos/_aviso.html" with tipo="erro" titulo="A consulta não foi concluída" texto=erro %}
-  {% endif %}
-
-  {% if resposta %}
-    <section class="cartao" aria-labelledby="titulo-resposta">
-      <div class="resposta-topo">
-        <h2 id="titulo-resposta">Resposta do Gemini</h2>
-        <div class="resposta-meta">
-          <span class="etiqueta">{{ modo_rotulo }}</span>
-          <span class="etiqueta">{{ resposta.fontes|length }} conta{{ resposta.fontes|length|pluralize }} consultada{{ resposta.fontes|length|pluralize }}</span>
-        </div>
-      </div>
-      {% if resposta.aviso %}
-        {% include "documentos/_aviso.html" with tipo="atencao" texto=resposta.aviso %}
-      {% endif %}
-      <div class="resposta-conteudo">
-        <div class="resposta-texto">{% resposta_formatada resposta.resposta resposta.fontes %}</div>
-      </div>
-      <p class="dica resposta-nota">Escrita pelo Gemini apenas com as contas abaixo. Os números com # levam à conta.</p>
-
-      <details class="fontes-detalhe" open>
-        <summary>Fontes consultadas <span class="contador">{{ resposta.fontes|length }}</span></summary>
-        {% if resposta.fontes %}
-          <p class="dica">Contas que o sistema entregou ao Gemini. Clique para conferir os dados.</p>
-          <ol class="fontes">
-            {% for fonte in resposta.fontes %}
-              <li>
-                <div class="fonte__corpo">
-                  <p class="fonte__titulo"><a href="{% url 'conta_detalhe' fonte.movimento_id %}">{{ fonte.titulo }}</a></p>
-                  <p class="fonte__detalhe">{{ fonte.contraparte }}{% if resposta.modo != "semantico" %} · {{ fonte.motivo }}{% endif %}</p>
-                </div>
-                <div class="fonte__valor">{{ fonte.valor }}</div>
-                <div class="fonte__nota">
-                  {% if resposta.modo == "semantico" %}
-                    <meter min="0" max="1" value="{{ fonte.pontuacao|stringformat:'.2f' }}" aria-hidden="true"></meter>
-                    <span class="etiqueta">similaridade por cosseno {{ fonte.pontuacao|floatformat:"2" }}</span>
-                  {% elif fonte.pontuacao is not None %}
-                    <span class="etiqueta">pontuação {{ fonte.pontuacao|floatformat:"-2" }}</span>
-                  {% endif %}
-                </div>
-              </li>
-            {% endfor %}
-          </ol>
-          <p class="dica">
-            {% if resposta.modo == "semantico" %}
-              Similaridade vai de 0 a 1: quanto mais perto de 1, mais parecida a conta é com a pergunta.
-            {% else %}
-              Pontuação é quantos termos da pergunta a conta contém; fornecedor e itens valem mais.
-            {% endif %}
-          </p>
-        {% else %}
-          <p class="dica">Nenhuma conta foi usada na resposta.</p>
-        {% endif %}
-      </details>
-    </section>
-  {% endif %}
-
-  <details class="cartao indice" id="indice"{% if indice_mensagem or indice_erro %} open{% endif %}>
-    <summary>
-      <strong id="titulo-indice">Índice semântico</strong>
-      {% if not indice %}
-        <span class="etiqueta etiqueta--atencao">indisponível</span>
-      {% elif indice.total == 0 %}
-        <span class="etiqueta">sem contas ainda</span>
-      {% elif indice.pendentes or indice.desatualizados %}
-        <span class="etiqueta etiqueta--atencao">incompleto: {{ indice.pendentes|add:indice.desatualizados }} para atualizar</span>
-      {% else %}
-        <span class="etiqueta etiqueta--ok">em dia: {{ indice.indexados }} de {{ indice.total }}</span>
-      {% endif %}
-    </summary>
-
-    <p class="texto-apoio">A busca semântica só encontra as contas que estão neste índice, o catálogo em que o Gemini guarda o significado de cada conta. Atualize depois de lançar contas novas.</p>
-
-    {% if indice %}
-      <dl class="resumo resumo--compacto">
-        <div class="resumo__item"><dt>Contas no sistema</dt><dd>{{ indice.total }}</dd></div>
-        <div class="resumo__item"><dt>No índice</dt><dd>{{ indice.indexados }}</dd></div>
-        <div class="resumo__item{% if indice.pendentes %} resumo__item--alerta{% endif %}"><dt>Faltam entrar</dt><dd>{{ indice.pendentes }}</dd></div>
-        <div class="resumo__item{% if indice.desatualizados %} resumo__item--alerta{% endif %}"><dt>Mudaram</dt><dd>{{ indice.desatualizados }}</dd></div>
-      </dl>
-    {% else %}
-      {% include "documentos/_aviso.html" with tipo="atencao" titulo="Estado do índice indisponível" texto="A configuração do índice semântico está inválida. Avise a equipe." %}
+  <div id="consulta-erro" class="consulta-erro">
+    {% if erro %}
+      {% include "consulta/_erro.html" with titulo="A consulta não foi concluída" texto=erro %}
     {% endif %}
+  </div>
 
-    <div aria-live="polite">
-      {% if indice_mensagem %}
-        {% include "documentos/_aviso.html" with tipo="ok" titulo="Índice atualizado" texto=indice_mensagem %}
-      {% endif %}
-      {% if indice_erro %}
-        {% include "documentos/_aviso.html" with tipo="erro" titulo="O índice não foi atualizado" texto=indice_erro %}
-      {% endif %}
+  <section class="historico" id="historico" aria-labelledby="titulo-historico"{% if not resposta %} hidden{% endif %}>
+    <div class="historico__topo">
+      <h2 id="titulo-historico">Perguntas desta sessão</h2>
+      <button type="button" class="botao botao--secundario botao--peq" data-limpar-historico hidden>Limpar histórico</button>
     </div>
+    <p class="dica">O histórico e a chave ficam só nesta página: ao fechá-la ou recarregá-la, são apagados. A mais recente aparece primeiro.</p>
+    <div class="turnos" id="turnos" aria-live="polite">
+      {% if resposta %}{% include "consulta/_turno.html" %}{% endif %}
+    </div>
+  </section>
 
-    <div class="indice-atualizar">
-      <button type="submit" form="form-consulta" formaction="{% url 'consulta_indice' %}" formnovalidate class="botao botao--secundario" data-submit-texto="Atualizando...">Atualizar índice</button>
-      <span class="dica">Usa a chave do campo acima e indexa tudo o que falta, lote a lote. Não responde perguntas.</span>
-    </div>
-  </details>
+  {% include "consulta/_indice.html" %}
 {% endblock %}

@@ -35,7 +35,7 @@ class FormatarRespostaTests(SimpleTestCase):
 
     def test_so_vira_link_o_numero_de_conta_que_e_fonte(self):
         html = formatar_resposta("Veja #189 e #5.", {189})
-        self.assertIn('<a href="/financeiro/contas/189/">#189</a>', html)
+        self.assertIn('<a href="/financeiro/contas/189/" target="_blank" rel="noopener noreferrer">#189</a>', html)
         self.assertIn("e #5.", html)
         self.assertNotIn('href="/financeiro/contas/5/"', html)
 

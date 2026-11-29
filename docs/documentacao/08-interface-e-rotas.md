@@ -58,8 +58,10 @@ Montagem em `config/urls.py`: `/` → redireciona para `documento_inicio`; `usua
 
 | URL | Nome | Métodos | Descrição |
 | --- | --- | --- | --- |
-| `/consulta/` | `consulta` | GET, POST | Pergunta + modo Simples/Semântica + chave Gemini; resposta textual e fontes com links para as contas |
-| `/consulta/indice/` | `consulta_indice` | POST | Indexa, lote a lote, tudo o que falta (até zerar ou esgotar 120 s, `ORCAMENTO_ATUALIZACAO_SEGUNDOS`), com a chave informada; reapresenta a tela com situação e mensagem; se o Gemini falhar no meio, os lotes já gravados ficam e a tela mostra o que entrou |
+| `/consulta/` | `consulta` | GET, POST | Pergunta + modo Simples/Semântica + chave Gemini; resposta textual e fontes com links para as contas. Com o cabeçalho `X-Consulta-Fragmento: 1` (enviado por `consulta.js`), o POST devolve só um pedaço de HTML e o cabeçalho `X-Consulta-Resultado` diz qual: `turno` (pergunta, resposta e fontes) ou `erro` (aviso) |
+| `/consulta/indice/` | `consulta_indice` | POST | Indexa, lote a lote, tudo o que falta (até zerar ou esgotar 120 s, `ORCAMENTO_ATUALIZACAO_SEGUNDOS`), com a chave informada; reapresenta a tela com situação e mensagem (com `X-Consulta-Fragmento`, devolve só o bloco do índice, `X-Consulta-Resultado: indice`); se o Gemini falhar no meio, os lotes já gravados ficam e a tela mostra o que entrou |
+
+**Histórico em memória (`consulta/static/consulta/consulta.js`):** com JavaScript, as perguntas são enviadas por `fetch` sem recarregar a página; cada resposta entra no topo de "Perguntas desta sessão" e a chave continua no campo. O histórico e a chave existem só no DOM: nada vai a `localStorage`, `sessionStorage`, cookie ou servidor, e fechar, recarregar ou sair da página (`pagehide`) apaga os dois. Os links das contas abrem em outra aba para não perder o histórico. Não há memória de conversa: cada pergunta é independente. Sem JavaScript, o formulário funciona como antes, recarregando a página.
 
 **Navegação** (cabeçalho comum, `documentos/templates/documentos/base.html`): Contas · Consultar · Enviar nota · Pessoas · Classificações · Sair.
 **Rodapé:** "Versão publicada: `<SHA>`" com link para o commit no GitHub, ou "não informada neste ambiente".

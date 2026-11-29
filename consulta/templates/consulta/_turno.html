@@ -1,0 +1,57 @@
+{% load resposta %}{% comment %}
+  Um turno do histórico: a pergunta feita e a resposta do Gemini com as fontes.
+  Contexto: resposta (RespostaConsulta) e modo_rotulo. Também é o fragmento devolvido ao consulta.js.
+{% endcomment %}<article class="turno" data-turno>
+  <div class="turno__pergunta"><span class="rotulo-mini">Você perguntou</span>{{ resposta.pergunta }}</div>
+  <div class="cartao turno__resposta">
+    <div class="resposta-topo">
+      <h3>Resposta do Gemini</h3>
+      <div class="resposta-meta">
+        <span class="etiqueta">{{ modo_rotulo }}</span>
+        <span class="etiqueta">{{ resposta.fontes|length }} conta{{ resposta.fontes|length|pluralize }} consultada{{ resposta.fontes|length|pluralize }}</span>
+      </div>
+    </div>
+    {% if resposta.aviso %}
+      {% include "documentos/_aviso.html" with tipo="atencao" texto=resposta.aviso %}
+    {% endif %}
+    <div class="resposta-conteudo">
+      <div class="resposta-texto">{% resposta_formatada resposta.resposta resposta.fontes %}</div>
+    </div>
+    <p class="dica resposta-nota">Escrita pelo Gemini apenas com as contas abaixo. Os números com # levam à conta, em outra aba.</p>
+
+    <details class="fontes-detalhe" open>
+      <summary>Fontes consultadas <span class="contador">{{ resposta.fontes|length }}</span></summary>
+      {% if resposta.fontes %}
+        <p class="dica">Contas que o sistema entregou ao Gemini. Clique para conferir os dados.</p>
+        <ol class="fontes">
+          {% for fonte in resposta.fontes %}
+            <li>
+              <div class="fonte__corpo">
+                <p class="fonte__titulo"><a href="{% url 'conta_detalhe' fonte.movimento_id %}" target="_blank" rel="noopener noreferrer">{{ fonte.titulo }}</a></p>
+                <p class="fonte__detalhe">{{ fonte.contraparte }}{% if resposta.modo != "semantico" %} · {{ fonte.motivo }}{% endif %}</p>
+              </div>
+              <div class="fonte__valor">{{ fonte.valor }}</div>
+              <div class="fonte__nota">
+                {% if resposta.modo == "semantico" %}
+                  <meter min="0" max="1" value="{{ fonte.pontuacao|stringformat:'.2f' }}" aria-hidden="true"></meter>
+                  <span class="etiqueta">similaridade por cosseno {{ fonte.pontuacao|floatformat:"2" }}</span>
+                {% elif fonte.pontuacao is not None %}
+                  <span class="etiqueta">pontuação {{ fonte.pontuacao|floatformat:"-2" }}</span>
+                {% endif %}
+              </div>
+            </li>
+          {% endfor %}
+        </ol>
+        <p class="dica">
+          {% if resposta.modo == "semantico" %}
+            Similaridade vai de 0 a 1: quanto mais perto de 1, mais parecida a conta é com a pergunta.
+          {% else %}
+            Pontuação é quantos termos da pergunta a conta contém; fornecedor e itens valem mais.
+          {% endif %}
+        </p>
+      {% else %}
+        <p class="dica">Nenhuma conta foi usada na resposta.</p>
+      {% endif %}
+    </details>
+  </div>
+</article>

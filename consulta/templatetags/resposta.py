@@ -28,7 +28,8 @@ def _em_linha(texto, ids_citaveis):
         numero = int(achado.group(1))
         if numero not in ids_citaveis:
             return achado.group(0)
-        return f'<a href="{reverse("conta_detalhe", args=[numero])}">#{numero}</a>'
+        url = reverse("conta_detalhe", args=[numero])
+        return f'<a href="{url}" target="_blank" rel="noopener noreferrer">#{numero}</a>'
 
     return _CONTA.sub(link, texto)
 

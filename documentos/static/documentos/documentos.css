@@ -195,7 +195,7 @@ h3 + dl.resumo { margin-top: 8px; }
 @media (max-width: 720px) { .compositor__barra { grid-template-columns: 1fr; } .modos { display: flex; } .modo { flex: 1; justify-content: center; } }
 /* Consulta: resposta e fontes no mesmo bloco, as fontes recolhíveis */
 .resposta-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 0 0 14px; }
-.resposta-topo h2 { margin: 0; }
+.resposta-topo h3 { margin: 0; font-size: 1.15rem; }
 .resposta-meta { display: flex; flex-wrap: wrap; gap: 8px; }
 .etiqueta { display: inline-block; padding: 2px 10px; border: 1px solid var(--cor-borda-forte); border-radius: 999px; background: var(--cor-superficie); font-size: .85rem; }
 .etiqueta--ok { border-color: var(--cor-ok); color: var(--cor-ok); }
@@ -207,6 +207,18 @@ h3 + dl.resumo { margin-top: 8px; }
 .resposta-texto li { margin: 4px 0; }
 .resposta-texto > :last-child { margin-bottom: 0; }
 .resposta-nota { margin: 8px 0 0; }
+/* Consulta: histórico de perguntas da sessão (chat, a mais recente primeiro) */
+.historico { margin-bottom: 16px; }
+.historico[hidden], .historico [hidden] { display: none; }
+.historico__topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.historico__topo h2 { margin: 0; }
+.historico > .dica { margin: 4px 0 0; }
+.turnos { display: grid; gap: 24px; margin-top: 16px; }
+.turno { display: grid; gap: 10px; }
+.turno__pergunta { justify-self: end; max-width: 85%; padding: 10px 16px; border: 1px solid var(--cor-marca); border-radius: var(--raio); background: #e3eee6; overflow-wrap: anywhere; white-space: pre-wrap; }
+.turno__pergunta .rotulo-mini { margin-bottom: 2px; }
+.turno__resposta { margin-bottom: 0; }
+.consulta-erro .aviso { margin: 0 0 16px; }
 .fontes-detalhe { margin-top: 20px; border: 1px solid var(--cor-borda); border-radius: var(--raio); }
 .fontes-detalhe > summary, .indice > summary { cursor: pointer; font-weight: 700; }
 .fontes-detalhe > summary { display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: var(--cor-fundo); border-radius: var(--raio); }

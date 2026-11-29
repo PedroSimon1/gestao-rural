@@ -10,6 +10,11 @@ from .servico import (
     situacao_do_indice,
 )
 
+# Com este cabeçalho, o script da tela (consulta.js) recebe só um pedaço de HTML, sem recarregar a página;
+# o cabeçalho de volta diz qual pedaço veio: "turno", "erro" ou "indice". Sem ele, a página inteira.
+PEDIDO_DE_FRAGMENTO = "X-Consulta-Fragmento"
+TIPO_DO_FRAGMENTO = "X-Consulta-Resultado"
+
 
 def _retirar_chave(form):
     """O formulário vai ao template: a chave sai dele antes, mesmo com erros de validação."""
@@ -17,6 +22,20 @@ def _retirar_chave(form):
     form.data = form.data.copy()
     form.data.pop("gemini_api_key", None)
     return chave
+
+
+def _mensagens(form):
+    return " ".join(mensagem for erros in form.errors.values() for mensagem in erros)
+
+
+def _quer_fragmento(request):
+    return request.headers.get(PEDIDO_DE_FRAGMENTO) == "1"
+
+
+def _fragmento(request, template, contexto, tipo):
+    resposta = render(request, template, contexto)
+    resposta[TIPO_DO_FRAGMENTO] = tipo
+    return resposta
 
 
 def _pagina(request, contexto):
@@ -43,6 +62,16 @@ def consulta(request):
                 contexto["erro"] = exc.mensagem
             else:
                 contexto["modo_rotulo"] = MODOS[contexto["resposta"].modo].rotulo
+        if _quer_fragmento(request):
+            if contexto["resposta"] is not None:
+                return _fragmento(request, "consulta/_turno.html", {
+                    "resposta": contexto["resposta"], "modo_rotulo": contexto["modo_rotulo"],
+                }, "turno")
+            if contexto["erro"]:
+                erro = {"titulo": "A consulta não foi concluída", "texto": contexto["erro"]}
+            else:
+                erro = {"titulo": "Confira os campos", "texto": _mensagens(form)}
+            return _fragmento(request, "consulta/_erro.html", erro, "erro")
         contexto["form"] = form
     return _pagina(request, contexto)
 
@@ -71,7 +100,10 @@ def consulta_indice(request):
             contexto["indice"] = depois
             contexto["indice_mensagem"] = descrever_atualizacao(antes, depois)
     else:
-        contexto["indice_erro"] = " ".join(mensagem for erros in form.errors.values() for mensagem in erros)
+        contexto["indice_erro"] = _mensagens(form)
+    if _quer_fragmento(request):
+        contexto.setdefault("indice", situacao_do_indice())
+        return _fragmento(request, "consulta/_indice.html", contexto, "indice")
     # O botão "Atualizar índice" envia o mesmo formulário da pergunta: devolve o que o usuário já tinha digitado.
     modo = request.POST.get("modo")
     contexto["form"] = ConsultaForm(initial={
