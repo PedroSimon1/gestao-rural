@@ -53,7 +53,7 @@ def consulta(request):
 @require_http_methods(["POST"])
 @sensitive_variables("form", "chave")
 def consulta_indice(request):
-    """Indexa um lote de movimentos; a chave vale só nesta requisição e nunca vai ao contexto."""
+    """Indexa os movimentos fora do índice, lote a lote; a chave vale só nesta requisição e nunca vai ao contexto."""
     contexto = {"resposta": None, "erro": None, "indice_mensagem": None, "indice_erro": None}
     form = IndiceForm(request.POST)
     chave = _retirar_chave(form)
@@ -63,6 +63,11 @@ def consulta_indice(request):
             depois = atualizar_indice_com_chave(chave)
         except ConsultaError as exc:
             contexto["indice_erro"] = exc.mensagem
+            # Os lotes anteriores à falha já foram gravados: mostra o que entrou.
+            atual = situacao_do_indice()
+            if antes and atual and atual.indexados > antes.indexados:
+                contexto["indice"] = atual
+                contexto["indice_mensagem"] = descrever_atualizacao(antes, atual)
         else:
             contexto["indice"] = depois
             contexto["indice_mensagem"] = descrever_atualizacao(antes, depois)

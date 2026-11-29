@@ -59,7 +59,7 @@ Montagem em `config/urls.py`: `/` → redireciona para `documento_inicio`; `usua
 | URL | Nome | Métodos | Descrição |
 | --- | --- | --- | --- |
 | `/consulta/` | `consulta` | GET, POST | Pergunta + modo Simples/Semântica + chave Gemini; resposta textual e fontes com links para as contas |
-| `/consulta/indice/` | `consulta_indice` | POST | Atualiza um lote do índice com chave informada; reapresenta a tela com situação e mensagem |
+| `/consulta/indice/` | `consulta_indice` | POST | Indexa, lote a lote, tudo o que falta (até zerar ou esgotar 120 s, `ORCAMENTO_ATUALIZACAO_SEGUNDOS`), com a chave informada; reapresenta a tela com situação e mensagem; se o Gemini falhar no meio, os lotes já gravados ficam e a tela mostra o que entrou |
 
 **Navegação** (cabeçalho comum, `documentos/templates/documentos/base.html`): Contas · Consultar · Enviar nota · Pessoas · Classificações · Sair.
 **Rodapé:** "Versão publicada: `<SHA>`" com link para o commit no GitHub, ou "não informada neste ambiente".

@@ -143,7 +143,7 @@
 
     <div class="indice-atualizar">
       <h3>Atualizar o índice</h3>
-      <p class="texto-apoio texto-apoio--campo">Use depois de lançar contas novas, ou quando houver contas faltando ou mudadas. Cada clique processa um lote; repita até zerar. O botão “Atualizar índice” só prepara a busca semântica; ele não responde perguntas (para perguntar, use o formulário acima).</p>
+      <p class="texto-apoio texto-apoio--campo">Use depois de lançar contas novas, ou quando houver contas faltando ou mudadas. Um clique processa todos os lotes até zerar (se demorar demais, ele para e você clica de novo). O botão “Atualizar índice” só prepara a busca semântica; ele não responde perguntas (para perguntar, use o formulário acima).</p>
       <form method="post" action="{% url 'consulta_indice' %}" class="formulario" data-submit-lock data-submit-texto="Atualizando...">
         {% csrf_token %}
         {% if indice_form.non_field_errors %}{{ indice_form.non_field_errors }}{% endif %}
@@ -154,7 +154,7 @@
           <p>Isso pode levar alguns segundos. Não feche esta página.</p>
         </div>
         <div class="acoes-rodape acoes-rodape--solta">
-          <span class="status">Indexa um lote por vez.</span>
+          <span class="status">Indexa tudo o que falta, lote a lote.</span>
           <button type="submit" class="botao botao--secundario">Atualizar índice</button>
         </div>
       </form>

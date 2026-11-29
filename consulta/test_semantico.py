@@ -177,6 +177,15 @@ class ConsultaSemanticaServicoTests(NotasIndexaveis, TestCase):
         self.assertFalse(EmbeddingMovimento.objects.exists())
 
 
+class ClienteQueFalhaNoSegundoLote(ClienteSemanticoFalso):
+    """Primeiro lote normal; o segundo recebe 429 do Gemini."""
+
+    def gerar_embeddings(self, textos, *, tarefa):
+        if self.chamadas:
+            self.erro = GeminiAPIError("detalhe-interno-tela", status_code=429)
+        return super().gerar_embeddings(textos, tarefa=tarefa)
+
+
 @override_settings(RAG_TOP_K="5", RAG_LOTE_INDEXACAO="2", **CONFIGURACAO_INDICE)
 class AtualizarIndiceServicoTests(NotasIndexaveis, TestCase):
     def atualizar(self, cliente):
@@ -186,18 +195,41 @@ class AtualizarIndiceServicoTests(NotasIndexaveis, TestCase):
             finally:
                 self.fabrica = fabrica
 
-    def test_lote_respeita_a_configuracao_e_o_segundo_clique_continua(self):
+    def test_um_clique_repete_os_lotes_ate_zerar(self):
         self.criar_tres_notas()
         cliente = ClienteSemanticoFalso()
 
-        self.assertEqual(self.atualizar(cliente), SituacaoIndice(3, 2, 0, 1))
-        self.fabrica.assert_called_once_with(api_key=CHAVE)
-        self.assertEqual(len(cliente.chamadas[0][0]), 2)
         self.assertEqual(self.atualizar(cliente), SituacaoIndice(3, 3, 0, 0))
-        self.assertEqual(len(cliente.chamadas[1][0]), 1)
+        self.fabrica.assert_called_once_with(api_key=CHAVE)
+        self.assertEqual([len(textos) for textos, _ in cliente.chamadas], [2, 1])
+        self.assertEqual(EmbeddingMovimento.objects.count(), 3)
         self.assertEqual(self.atualizar(cliente), SituacaoIndice(3, 3, 0, 0))
         self.assertEqual(len(cliente.chamadas), 2)
-        self.assertEqual(EmbeddingMovimento.objects.count(), 3)
+
+    def test_para_entre_lotes_ao_esgotar_o_tempo_e_o_clique_seguinte_continua(self):
+        self.criar_tres_notas()
+        cliente = ClienteSemanticoFalso()
+
+        with mock.patch("consulta.servico.ORCAMENTO_ATUALIZACAO_SEGUNDOS", 0):
+            self.assertEqual(self.atualizar(cliente), SituacaoIndice(3, 2, 0, 1))
+        self.assertEqual(len(cliente.chamadas), 1)
+        self.assertEqual(self.atualizar(cliente), SituacaoIndice(3, 3, 0, 0))
+        self.assertEqual(len(cliente.chamadas), 2)
+
+    def test_para_se_um_lote_nao_reduz_o_que_falta(self):
+        sem_progresso = SituacaoIndice(3, 2, 0, 1)
+        with mock.patch("consulta.servico.GeminiClient"), mock.patch(
+            "consulta.servico.indexacao.atualizar_indice", return_value=sem_progresso,
+        ) as lote:
+            self.assertEqual(atualizar_indice_com_chave(CHAVE), sem_progresso)
+        self.assertEqual(lote.call_count, 2)
+
+    def test_falha_no_meio_preserva_os_lotes_ja_gravados(self):
+        self.criar_tres_notas()
+        with self.assertLogs("consulta.servico", "WARNING"), self.assertRaises(ConsultaError) as contexto:
+            self.atualizar(ClienteQueFalhaNoSegundoLote())
+        self.assertEqual(contexto.exception.codigo, "limite_excedido")
+        self.assertEqual(EmbeddingMovimento.objects.count(), 2)
 
     def test_lote_invalido_e_erro_de_configuracao_sem_chamar_o_gemini(self):
         self.criar_tres_notas()
@@ -241,20 +273,20 @@ class AtualizarIndiceServicoTests(NotasIndexaveis, TestCase):
     def test_mensagem_do_resultado(self):
         self.assertEqual(
             descrever_atualizacao(SituacaoIndice(3, 0, 0, 3), SituacaoIndice(3, 2, 0, 1)),
-            'Indexados neste lote: 2. Total no índice: 2 de 3; faltam 1. '
+            'Indexados agora: 2. Total no índice: 2 de 3; faltam 1. '
             'Clique em "Atualizar índice" novamente para continuar.',
         )
         self.assertEqual(
             descrever_atualizacao(SituacaoIndice(3, 2, 0, 1), SituacaoIndice(3, 3, 0, 0)),
-            "Indexados neste lote: 1. Total no índice: 3 de 3; faltam 0. O índice está completo.",
+            "Indexados agora: 1. Total no índice: 3 de 3; faltam 0. O índice está completo.",
         )
         self.assertEqual(
             descrever_atualizacao(SituacaoIndice(3, 3, 0, 0), SituacaoIndice(3, 3, 0, 0)),
-            "Indexados neste lote: 0. Total no índice: 3 de 3; faltam 0. O índice está completo.",
+            "Indexados agora: 0. Total no índice: 3 de 3; faltam 0. O índice está completo.",
         )
-        # Reindexar desatualizados também conta no lote.
+        # Reindexar desatualizados também conta.
         self.assertIn(
-            "Indexados neste lote: 2.",
+            "Indexados agora: 2.",
             descrever_atualizacao(SituacaoIndice(3, 1, 2, 0), SituacaoIndice(3, 3, 0, 0)),
         )
 
@@ -371,25 +403,37 @@ class TelaSemanticaTests(NotasIndexaveis, TestCase):
         self.assertNotIn("Índice incompleto", html)
         self.assertNotIn("resumo__item--alerta", html)
 
-    def test_atualizar_indice_em_lotes_mostra_mensagem_e_estado(self):
+    def test_um_clique_indexa_todos_os_lotes_e_mostra_mensagem_e_estado(self):
         self.criar_tres_notas()
         cliente = ClienteSemanticoFalso()
 
         resposta = self.post_indice(cliente)
         self.assertEqual(resposta.status_code, 200)
-        self.assertContains(resposta, "Indexados neste lote: 2. Total no índice: 2 de 3; faltam 1.")
-        self.assertContains(resposta, "Clique em &quot;Atualizar índice&quot; novamente para continuar.")
-        self.assertRegex(resposta.content.decode(), r"<dt>No índice</dt><dd>2<small>")
-        self.assertRegex(resposta.content.decode(), r"<dt>Faltam entrar</dt><dd>1<small>")
-        self.fabrica.assert_called_once_with(api_key=CHAVE)
-        self.assertEqual(EmbeddingMovimento.objects.count(), 2)
-
-        resposta = self.post_indice(cliente)
-        self.assertContains(resposta, "Indexados neste lote: 1. Total no índice: 3 de 3; faltam 0.")
+        self.assertContains(resposta, "Indexados agora: 3. Total no índice: 3 de 3; faltam 0.")
         self.assertContains(resposta, "O índice está completo.")
         self.assertNotContains(resposta, "novamente para continuar")
         self.assertRegex(resposta.content.decode(), r"<dt>No índice</dt><dd>3<small>")
+        self.assertRegex(resposta.content.decode(), r"<dt>Faltam entrar</dt><dd>0<small>")
+        self.fabrica.assert_called_once_with(api_key=CHAVE)
+        self.assertEqual(len(cliente.chamadas), 2)
         self.assertEqual(EmbeddingMovimento.objects.count(), 3)
+
+    def test_tempo_esgotado_mostra_o_que_falta_e_pede_novo_clique(self):
+        self.criar_tres_notas()
+        with mock.patch("consulta.servico.ORCAMENTO_ATUALIZACAO_SEGUNDOS", 0):
+            resposta = self.post_indice(ClienteSemanticoFalso())
+        self.assertContains(resposta, "Indexados agora: 2. Total no índice: 2 de 3; faltam 1.")
+        self.assertContains(resposta, "Clique em &quot;Atualizar índice&quot; novamente para continuar.")
+
+    def test_falha_no_meio_mostra_o_erro_e_o_que_ja_entrou(self):
+        self.criar_tres_notas()
+        with self.assertLogs("consulta.servico", "WARNING"):
+            resposta = self.post_indice(ClienteQueFalhaNoSegundoLote())
+        self.assertContains(resposta, "O índice não foi atualizado")
+        self.assertContains(resposta, "Indexados agora: 2. Total no índice: 2 de 3; faltam 1.")
+        self.assertNotContains(resposta, "detalhe-interno-tela")
+        self.assertRegex(resposta.content.decode(), r"<dt>No índice</dt><dd>2<small>")
+        self.assertEqual(EmbeddingMovimento.objects.count(), 2)
 
     def test_atualizar_indice_aparece_na_regiao_de_mensagens(self):
         self.criar_tres_notas()
@@ -405,7 +449,7 @@ class TelaSemanticaTests(NotasIndexaveis, TestCase):
         self.assertContains(resposta, "O índice não foi atualizado")
         self.assertContains(resposta, "limite de uso da Gemini API Key")
         self.assertNotContains(resposta, "detalhe-interno-tela")
-        self.assertNotContains(resposta, "Indexados neste lote")
+        self.assertNotContains(resposta, "Indexados agora")
         self.assertFalse(EmbeddingMovimento.objects.exists())
 
     def test_lote_invalido_mostra_erro_de_configuracao_sem_chamar_o_gemini(self):

@@ -6,6 +6,7 @@ apenas o código do erro.
 """
 
 import logging
+import time
 from dataclasses import dataclass
 from typing import Callable
 
@@ -29,6 +30,10 @@ logger = logging.getLogger(__name__)
 
 MODO_SIMPLES = "simples"
 MODO_SEMANTICO = "semantico"
+
+# Teto de tempo de um clique em "Atualizar índice": a repetição dos lotes para entre um lote e
+# outro ao passar disso (o worker é síncrono e único); o que sobrar entra no clique seguinte.
+ORCAMENTO_ATUALIZACAO_SEGUNDOS = 120
 
 _STATUS_CHAVE_RECUSADA = frozenset({400, 401, 403})
 _STATUS_LIMITE = 429
@@ -245,11 +250,25 @@ def situacao_do_indice() -> SituacaoIndice | None:
 
 @sensitive_variables("api_key")
 def atualizar_indice_com_chave(api_key: str) -> SituacaoIndice:
-    """Indexa um lote (`RAG_LOTE_INDEXACAO`) de movimentos ainda fora do índice e devolve o novo estado."""
+    """Indexa lote a lote (`RAG_LOTE_INDEXACAO`) o que está fora do índice, até zerar.
+
+    Cada lote é gravado por si só: se o Gemini falhar no meio, os lotes já feitos ficam.
+    Para sem erro se acabar o tempo (`ORCAMENTO_ATUALIZACAO_SEGUNDOS`) ou se um lote não
+    reduzir o que falta; a situação devolvida mostra o que restou.
+    """
     lote = _lote_de_indexacao()
     try:
         cliente = _criar_cliente(api_key)
-        return indexacao.atualizar_indice(cliente, lote)
+        inicio = time.monotonic()
+        faltavam = None
+        while True:
+            situacao = indexacao.atualizar_indice(cliente, lote)
+            faltam = situacao.pendentes + situacao.desatualizados
+            if faltam == 0 or (faltavam is not None and faltam >= faltavam):
+                return situacao
+            if time.monotonic() - inicio >= ORCAMENTO_ATUALIZACAO_SEGUNDOS:
+                return situacao
+            faltavam = faltam
     except ConsultaError:
         raise
     except ConfiguracaoDoIndiceError:
@@ -259,11 +278,11 @@ def atualizar_indice_com_chave(api_key: str) -> SituacaoIndice:
 
 
 def descrever_atualizacao(antes: SituacaoIndice | None, depois: SituacaoIndice) -> str:
-    """Mensagem do resultado de um lote; `antes` é o estado anterior (None se não era conhecido)."""
+    """Mensagem do resultado da atualização; `antes` é o estado anterior (None se não era conhecido)."""
     indexados = max(depois.indexados - antes.indexados, 0) if antes else 0
     faltam = depois.pendentes + depois.desatualizados
     mensagem = (
-        f"Indexados neste lote: {indexados}. Total no índice: {depois.indexados} de {depois.total}; "
+        f"Indexados agora: {indexados}. Total no índice: {depois.indexados} de {depois.total}; "
         f"faltam {faltam}."
     )
     if faltam:
