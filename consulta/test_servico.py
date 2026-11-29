@@ -12,6 +12,7 @@ from financeiro.servicos import registrar_movimento
 
 from .servico import (
     MODO_SEMANTICO, MODO_SIMPLES, MODOS, ConsultaError, FonteExibida, RespostaConsulta, consultar,
+    prazo_da_atualizacao, prazo_da_consulta,
 )
 from .test_texto import DadosConsulta
 
@@ -161,3 +162,25 @@ class ServicoConsultaTests(DadosConsulta, TestCase):
                 self.assertEqual(contexto.exception.codigo, "configuracao")
                 self.assertNotIn("RAG_TOP_K", contexto.exception.mensagem)
                 self.fabrica.assert_not_called()
+
+
+class PrazosDoNavegadorTests(TestCase):
+    @override_settings(GEMINI_TIMEOUT_SEGUNDOS="60", GEMINI_MAX_TENTATIVAS="3")
+    def test_padroes_cobrem_o_pior_caso_do_servidor(self):
+        # Pior chamada: 3 x 60 s + 2 esperas de 5 s = 190 s.
+        self.assertEqual(prazo_da_consulta(), 2 * 190 + 30)
+        self.assertEqual(prazo_da_atualizacao(), 120 + 190 + 30)
+        # Antes o navegador desistia em 300 s, abaixo dos ~370 s da busca semântica.
+        self.assertGreater(prazo_da_consulta(), 300)
+
+    @override_settings(GEMINI_TIMEOUT_SEGUNDOS="10", GEMINI_MAX_TENTATIVAS="2")
+    def test_acompanham_a_configuracao_do_gemini(self):
+        self.assertEqual(prazo_da_consulta(), 2 * 25 + 30)
+        self.assertEqual(prazo_da_atualizacao(), 120 + 25 + 30)
+
+    def test_valores_invalidos_caem_nos_padroes(self):
+        for timeout, tentativas in (("abc", "0"), ("", "-1"), (None, None)):
+            with self.subTest(timeout=timeout, tentativas=tentativas), override_settings(
+                GEMINI_TIMEOUT_SEGUNDOS=timeout, GEMINI_MAX_TENTATIVAS=tentativas,
+            ):
+                self.assertEqual(prazo_da_consulta(), 2 * 190 + 30)

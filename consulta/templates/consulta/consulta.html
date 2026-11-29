@@ -7,7 +7,7 @@
 {% block conteudo %}
   {% include "documentos/_cabecalho_pagina.html" with titulo="Consultar" apoio="Pergunte sobre as contas cadastradas e receba a resposta escrita pelo Gemini." %}
 
-  <form id="form-consulta" method="post" action="{% url 'consulta' %}" class="consulta-form" data-submit-lock data-submit-texto="Consultando...">
+  <form id="form-consulta" method="post" action="{% url 'consulta' %}" class="consulta-form" data-submit-lock data-submit-texto="Consultando..." data-prazo-consulta="{{ prazos.consulta }}" data-prazo-indice="{{ prazos.indice }}">
     {% csrf_token %}
     {% if form.non_field_errors %}{{ form.non_field_errors }}{% endif %}
 

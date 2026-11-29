@@ -7,7 +7,7 @@ from usuarios.demo import demo_login_required
 from .forms import ConsultaForm, IndiceForm
 from .servico import (
     MODO_SIMPLES, MODOS, ConsultaError, atualizar_indice_com_chave, consultar, descrever_atualizacao,
-    situacao_do_indice,
+    prazo_da_atualizacao, prazo_da_consulta, situacao_do_indice,
 )
 
 # Com este cabeçalho, o script da tela (consulta.js) recebe só um pedaço de HTML, sem recarregar a página;
@@ -41,6 +41,8 @@ def _fragmento(request, template, contexto, tipo):
 def _pagina(request, contexto):
     contexto.setdefault("form", ConsultaForm())
     contexto.setdefault("indice", situacao_do_indice())
+    # Prazos (s) do fetch do consulta.js, calculados a partir dos timeouts do Gemini.
+    contexto.setdefault("prazos", {"consulta": prazo_da_consulta(), "indice": prazo_da_atualizacao()})
     return render(request, "consulta/consulta.html", contexto)
 
 
