@@ -4,8 +4,10 @@ import hashlib
 import math
 import re
 import unicodedata
+from contextlib import contextmanager
 from unittest import mock
 
+from django.db import DEFAULT_DB_ALIAS, connections
 from django.test import TestCase, override_settings
 
 from agents.gemini_client import (
@@ -18,9 +20,11 @@ from financeiro.servicos import registrar_movimento
 
 from .indexacao import (
     ConfiguracaoDoIndiceError,
+    ID_DA_TRAVA_DE_ATUALIZACAO,
     SituacaoIndice,
     atualizar_indice,
     situacao_indice,
+    trava_de_atualizacao,
 )
 from .models import EmbeddingMovimento
 from .test_texto import DadosConsulta
@@ -195,3 +199,53 @@ class IndexacaoTests(DadosIndice, TestCase):
             with self.assertNumQueries(13):
                 self.assertEqual(situacao_indice(), SituacaoIndice(5, 0, 0, 5))
             self.assertEqual([len(chamada.args[0]) for chamada in carregar.call_args_list], [2, 2, 1])
+
+
+@contextmanager
+def outra_conexao_com_a_trava():
+    """Segura a trava de atualização do índice numa conexão separada, como faria outra aba ou outro processo."""
+    extra = connections.create_connection(DEFAULT_DB_ALIAS)
+    try:
+        with extra.cursor() as cursor:
+            cursor.execute("SELECT pg_advisory_lock(%s)", [ID_DA_TRAVA_DE_ATUALIZACAO])
+        yield
+    finally:
+        extra.close()  # fechar a sessão solta a trava
+
+
+@contextmanager
+def outra_conexao_sem_esperar():
+    """Tenta a trava por uma conexão separada, sem esperar; devolve se conseguiu (e solta ao sair)."""
+    extra = connections.create_connection(DEFAULT_DB_ALIAS)
+    try:
+        with extra.cursor() as cursor:
+            cursor.execute("SELECT pg_try_advisory_lock(%s)", [ID_DA_TRAVA_DE_ATUALIZACAO])
+            conseguiu = cursor.fetchone()[0]
+        yield conseguiu
+    finally:
+        extra.close()
+
+
+class TravaDeAtualizacaoTests(TestCase):
+    def test_so_uma_atualizacao_por_vez_e_a_trava_e_solta_ao_terminar(self):
+        with trava_de_atualizacao() as primeira:
+            self.assertTrue(primeira)
+            with outra_conexao_sem_esperar() as conseguiu:
+                self.assertFalse(conseguiu)
+        with outra_conexao_sem_esperar() as conseguiu:
+            self.assertTrue(conseguiu)
+
+    def test_nao_obtem_quando_outra_conexao_ja_segura_a_trava(self):
+        with outra_conexao_com_a_trava():
+            with trava_de_atualizacao() as obtida:
+                self.assertFalse(obtida)
+        with trava_de_atualizacao() as obtida:
+            self.assertTrue(obtida)
+
+    def test_trava_e_solta_mesmo_com_erro_dentro_do_bloco(self):
+        with self.assertRaises(RuntimeError):
+            with trava_de_atualizacao() as obtida:
+                self.assertTrue(obtida)
+                raise RuntimeError("falha no meio")
+        with outra_conexao_sem_esperar() as conseguiu:
+            self.assertTrue(conseguiu)

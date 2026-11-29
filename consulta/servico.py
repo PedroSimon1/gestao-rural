@@ -35,6 +35,10 @@ MODO_SEMANTICO = "semantico"
 # outro ao passar disso (o worker é síncrono e único); o que sobrar entra no clique seguinte.
 ORCAMENTO_ATUALIZACAO_SEGUNDOS = 120
 
+# Só dimensionam o prazo do navegador (ver prazo_da_consulta e prazo_da_atualizacao).
+FOLGA_DO_PRAZO_SEGUNDOS = 30
+ESPERA_ENTRE_TENTATIVAS_SEGUNDOS = 5
+
 _STATUS_CHAVE_RECUSADA = frozenset({400, 401, 403})
 _STATUS_LIMITE = 429
 
@@ -52,6 +56,7 @@ MENSAGENS = {
     "tempo_esgotado": "O Gemini demorou demais para responder. Tente novamente.",
     "servico_indisponivel": "Não foi possível falar com o Gemini agora. Tente novamente mais tarde.",
     "resposta_invalida": "O Gemini devolveu uma resposta inutilizável. Tente novamente.",
+    "indice_ocupado": "Já existe uma atualização do índice em andamento. Aguarde terminar e tente de novo.",
 }
 
 
@@ -189,6 +194,35 @@ def _lote_de_indexacao():
     return lote
 
 
+def _inteiro_positivo_ou(valor, padrao):
+    try:
+        numero = int(str(valor).strip())
+    except (TypeError, ValueError):
+        return padrao
+    return numero if numero >= 1 else padrao
+
+
+def _pior_chamada_ao_gemini():
+    """Segundos da pior chamada: todas as tentativas até o timeout, mais as esperas entre elas.
+
+    Usa os mesmos padrões do GeminiClient (60 s e 3 tentativas); valor inválido cai no padrão, porque
+    quem recusa a configuração é o cliente.
+    """
+    timeout = _inteiro_positivo_ou(getattr(settings, "GEMINI_TIMEOUT_SEGUNDOS", None), 60)
+    tentativas = _inteiro_positivo_ou(getattr(settings, "GEMINI_MAX_TENTATIVAS", None), 3)
+    return timeout * tentativas + ESPERA_ENTRE_TENTATIVAS_SEGUNDOS * (tentativas - 1)
+
+
+def prazo_da_consulta() -> int:
+    """Prazo (s) do navegador para uma pergunta: duas chamadas ao Gemini (embedding e resposta) no pior caso."""
+    return 2 * _pior_chamada_ao_gemini() + FOLGA_DO_PRAZO_SEGUNDOS
+
+
+def prazo_da_atualizacao() -> int:
+    """Prazo (s) do navegador para "Atualizar índice": o orçamento mais um lote que comece no último instante."""
+    return ORCAMENTO_ATUALIZACAO_SEGUNDOS + _pior_chamada_ao_gemini() + FOLGA_DO_PRAZO_SEGUNDOS
+
+
 def _descricao_da_fonte(movimento):
     tipo = "Conta a pagar" if movimento.tipo == TipoMovimento.APAGAR else "Conta a receber"
     return f"{tipo} #{movimento.pk}", movimento.contraparte.razao_social, moeda(movimento.valor_total)
@@ -254,23 +288,28 @@ def situacao_do_indice() -> SituacaoIndice | None:
 def atualizar_indice_com_chave(api_key: str) -> SituacaoIndice:
     """Indexa lote a lote (`RAG_LOTE_INDEXACAO`) o que está fora do índice, até zerar.
 
+    Só uma atualização por vez (trava consultiva do PostgreSQL): a segunda recebe `indice_ocupado`, sem
+    chamar o Gemini, em vez de gastar a cota em dobro com os mesmos pendentes.
     Cada lote é gravado por si só: se o Gemini falhar no meio, os lotes já feitos ficam.
     Para sem erro se acabar o tempo (`ORCAMENTO_ATUALIZACAO_SEGUNDOS`) ou se um lote não
     reduzir o que falta; a situação devolvida mostra o que restou.
     """
     lote = _lote_de_indexacao()
     try:
-        cliente = _criar_cliente(api_key)
-        inicio = time.monotonic()
-        faltavam = None
-        while True:
-            situacao = indexacao.atualizar_indice(cliente, lote)
-            faltam = situacao.pendentes + situacao.desatualizados
-            if faltam == 0 or (faltavam is not None and faltam >= faltavam):
-                return situacao
-            if time.monotonic() - inicio >= ORCAMENTO_ATUALIZACAO_SEGUNDOS:
-                return situacao
-            faltavam = faltam
+        with indexacao.trava_de_atualizacao() as obtida:
+            if not obtida:
+                raise _falha("indice_ocupado")
+            cliente = _criar_cliente(api_key)
+            inicio = time.monotonic()
+            faltavam = None
+            while True:
+                situacao = indexacao.atualizar_indice(cliente, lote)
+                faltam = situacao.pendentes + situacao.desatualizados
+                if faltam == 0 or (faltavam is not None and faltam >= faltavam):
+                    return situacao
+                if time.monotonic() - inicio >= ORCAMENTO_ATUALIZACAO_SEGUNDOS:
+                    return situacao
+                faltavam = faltam
     except ConsultaError:
         raise
     except ConfiguracaoDoIndiceError:

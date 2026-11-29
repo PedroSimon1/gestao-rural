@@ -19,7 +19,7 @@ from .servico import (
     MODO_SEMANTICO, MODO_SIMPLES, ConsultaError, atualizar_indice_com_chave, consultar,
     descrever_atualizacao,
 )
-from .test_indexacao import ClienteEmbeddingFalso
+from .test_indexacao import ClienteEmbeddingFalso, outra_conexao_com_a_trava
 from .test_texto import DadosConsulta
 
 CHAVE = "chave-sentinela-semantica-7c1d"
@@ -223,6 +223,27 @@ class AtualizarIndiceServicoTests(NotasIndexaveis, TestCase):
         ) as lote:
             self.assertEqual(atualizar_indice_com_chave(CHAVE), sem_progresso)
         self.assertEqual(lote.call_count, 2)
+
+    def test_segunda_atualizacao_simultanea_recebe_indice_ocupado_sem_chamar_o_gemini(self):
+        self.criar_tres_notas()
+        cliente = ClienteSemanticoFalso()
+
+        with outra_conexao_com_a_trava():
+            with self.assertRaises(ConsultaError) as contexto:
+                self.atualizar(cliente)
+        self.assertEqual(contexto.exception.codigo, "indice_ocupado")
+        self.assertIn("Já existe uma atualização do índice em andamento", contexto.exception.mensagem)
+        self.fabrica.assert_not_called()
+        self.assertEqual(cliente.chamadas, [])
+        self.assertEqual(EmbeddingMovimento.objects.count(), 0)
+        # Com a outra atualização encerrada, a trava está livre.
+        self.assertEqual(self.atualizar(cliente), SituacaoIndice(3, 3, 0, 0))
+
+    def test_falha_do_gemini_nao_deixa_a_trava_presa(self):
+        self.criar_tres_notas()
+        with self.assertLogs("consulta.servico", "WARNING"), self.assertRaises(ConsultaError):
+            self.atualizar(ClienteQueFalhaNoSegundoLote())
+        self.assertEqual(self.atualizar(ClienteSemanticoFalso()), SituacaoIndice(3, 3, 0, 0))
 
     def test_falha_no_meio_preserva_os_lotes_ja_gravados(self):
         self.criar_tres_notas()
@@ -455,6 +476,24 @@ class TelaSemanticaTests(NotasIndexaveis, TestCase):
         self.assertIn("Indexados agora: 3. Total no índice: 3 de 3; faltam 0.", html)
         self.assertIn("em dia: 3 de 3", html)
         self.assertEqual(EmbeddingMovimento.objects.count(), 3)
+
+    def test_atualizar_indice_ocupado_mostra_o_aviso_no_bloco_e_nao_chama_o_gemini(self):
+        self.criar_tres_notas()
+        with outra_conexao_com_a_trava(), mock.patch("consulta.servico.GeminiClient") as fabrica:
+            resposta = self.client.post(
+                self.url_indice, {"gemini_api_key": CHAVE}, headers={"X-Consulta-Fragmento": "1"},
+            )
+        self.assertEqual(resposta["X-Consulta-Resultado"], "indice")
+        self.assertContains(resposta, "Já existe uma atualização do índice em andamento")
+        self.assertContains(resposta, "O índice não foi atualizado")
+        fabrica.assert_not_called()
+        self.assertEqual(EmbeddingMovimento.objects.count(), 0)
+
+    @override_settings(GEMINI_TIMEOUT_SEGUNDOS="10", GEMINI_MAX_TENTATIVAS="2")
+    def test_pagina_informa_ao_script_os_prazos_calculados_pelo_servidor(self):
+        html = self.client.get(self.url).content.decode()
+        self.assertIn('data-prazo-consulta="80"', html)
+        self.assertIn('data-prazo-indice="175"', html)
 
     def test_atualizar_indice_por_fragmento_sem_chave_mostra_o_erro_no_bloco(self):
         self.criar_tres_notas()
