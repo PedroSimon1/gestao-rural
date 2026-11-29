@@ -83,7 +83,7 @@ Montagem em `config/urls.py`: `/` → redireciona para `documento_inicio`; `usua
 | `cadastros/pessoas.html`, `pessoa_form.html`, `pessoa_detalhe.html` | Telas de pessoas |
 | `cadastros/classificacoes.html`, `classificacao_form.html` | Telas de classificações |
 | `financeiro/contas.html`, `conta_manual.html`, `conta_detalhe.html` | Telas de contas (a de detalhe também exibe mensagens de erro de consulta) |
-| `consulta/consulta.html` | Organizada em passos, cada um com texto curto de explicação: "1. Sua pergunta", "2. Como buscar as contas" (cada forma de busca com a sua descrição), "3. Chave do Gemini e envio", **Resposta** (a pergunta feita, etiquetas com a forma de busca usada e o número de contas consultadas, o aviso do modo se houver e a resposta do Gemini em destaque) e **Fontes consultadas** (lista numerada; cada conta é um link; busca simples mostra os termos que casaram e a pontuação, busca semântica mostra uma barra e o cosseno; legenda no fim) e "Índice semântico": para que serve, um resumo do estado ("Índice em dia" ou "Índice incompleto", com quantas contas faltam entrar ou mudaram), as quatro contagens (contas no sistema, no índice, faltam entrar, mudaram; as duas últimas destacadas quando maiores que zero) e a seção "Atualizar o índice" (quando usar e o formulário separado). Estende `documentos/base.html` |
+| `consulta/consulta.html` | Um bloco de pergunta (campo de texto, forma de busca em duas opções, chave do Gemini e botão **Consultar**, no mesmo formulário), seguido da **Resposta do Gemini** (etiquetas com a forma de busca e o número de contas consultadas, aviso do modo se houver) com as **Fontes consultadas** recolhíveis no mesmo bloco (lista numerada; cada conta é um link; busca simples mostra os termos e a pontuação, busca semântica mostra barra e cosseno) e, no fim, o **Índice semântico** recolhido (o estado vai no título: "em dia" ou "incompleto"; ao abrir: as quatro contagens e o botão **Atualizar índice**). O botão do índice pertence ao formulário da pergunta (`form="form-consulta"`, `formaction`), por isso a chave é digitada uma vez só; o índice abre depois de uma atualização |
 | `usuarios/login.html`, `logout.html` | Entrada e saída |
 
 | Estático | Função |
@@ -115,7 +115,7 @@ dá erros "Missing staticfiles manifest entry".
 | `FiltroContasForm` | `financeiro/forms_consultas.py` | tipo, origem, situação, contraparte, classificação, pagamento (em aberto / quitado), por página, página | Inclui cadastros inativos |
 | `PagamentoParcelaForm` | `financeiro/forms_pagamentos.py` | `acao` (registrar/desfazer), `data_pagamento` | Recusa data futura no serviço |
 | `ConsultaForm` | `consulta/forms.py` | `pergunta` (≤ 500), `modo` (`simples`/`semantico`, widget `RadioComDescricao`: cada opção leva a descrição de `servico.Modo.descricao`), `gemini_api_key` | Simples é o padrão; chave em `PasswordInput`, retirada dos dados do formulário antes do template |
-| `IndiceForm` | `consulta/forms.py` | `gemini_api_key` | Chave só para o lote; IDs próprios para não duplicar os campos da consulta |
+| `IndiceForm` | `consulta/forms.py` | `gemini_api_key` | Só valida a chave de "Atualizar índice" (a tela não o exibe: o campo é o da pergunta) |
 
 Padrões comuns nas views de escrita: **recusar campos fora do formulário e campos escalares repetidos** ("Pedido inválido…"),
 `@sensitive_post_parameters`, e traduzir códigos de erro em mensagens fixas.
